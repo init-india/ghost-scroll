@@ -35,7 +35,7 @@ import kotlin.random.Random
  * Android 12+ only lets taps pass through an overlay whose window alpha is <= 0.8,
  * so the pass-through layer uses window alpha 0.8 and colours are scaled to match.
  */
-class OverlayController(private val ctx: Context, private val listener: Listener) {
+class OverlayController(private val ctx: Context, private val listener: Listener, private val testFlight: () -> Boolean = { false }) {
 
     interface Listener {
         fun onTakeBreak()
@@ -154,12 +154,13 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         val gw = dp(150f)
         val gh = (gw * GhostView.VH / GhostView.VW).toInt()
         val s = gw / GhostView.VW
-        val ltr = Random.nextBoolean()
+        val test = testFlight()
+        val ltr = if (test) true else Random.nextBoolean()
         val startX = if (ltr) -gw.toFloat() else sw
         val endX = if (ltr) sw else -gw.toFloat()
-        val startY = sh * (0.12f + Random.nextFloat() * 0.55f)
-        val endY = sh * (0.12f + Random.nextFloat() * 0.55f)
-        val wobble = dp(26f).toFloat()
+        val startY = if (test) sh * 0.4f else sh * (0.12f + Random.nextFloat() * 0.55f)
+        val endY = if (test) sh * 0.4f else sh * (0.12f + Random.nextFloat() * 0.55f)
+        val wobble = if (test) 0f else dp(26f).toFloat()
 
         val g = GhostView(ctx, black).apply { facingLeft = !ltr; this.label = label }
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -187,6 +188,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             g.setOnTouchListener { _, ev ->
                 if (ev.action == MotionEvent.ACTION_DOWN && !caught) {
                     caught = true
+                    Log.i("GhostScroll", "Scrolly caught")
                     flightFrame?.let { main.removeCallbacks(it) }
                     flying = false
                     tr.end()
@@ -200,7 +202,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         // Frame loop driven by the clock, so it also works when the phone's
         // "animation scale" / "remove animations" setting is off.
         val startAt = SystemClock.uptimeMillis()
-        val durationMs = 1900f
+        val durationMs = if (test) 8000f else 1900f
         val frame = object : Runnable {
             override fun run() {
                 if (ghost !== g || caught) return

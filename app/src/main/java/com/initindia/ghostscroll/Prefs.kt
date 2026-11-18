@@ -37,6 +37,10 @@ class Prefs(context: Context) {
         get() = p.getBoolean("demo_mode", false)
         set(v) = p.edit().putBoolean("demo_mode", v).apply()
 
+    /** Test only (set by the emulator test): slow, straight flight across the middle so it can be tapped. */
+    val testFlight: Boolean
+        get() = p.getBoolean("test_flight", false)
+
     var forceWatched: Set<String>
         get() = p.getStringSet("force_watched", emptySet())?.toSet() ?: emptySet()
         set(v) = p.edit().putStringSet("force_watched", v).apply()

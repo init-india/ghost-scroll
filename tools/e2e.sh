@@ -77,6 +77,35 @@ adb shell am start -W -a android.intent.action.SHOW_ALARMS
 sleep 4
 adb exec-out screencap -p > "$OUT/81-back-in-watched.png"
 
+# ---- catch test: slow straight flight across the middle, tap Scrolly ----
+adb shell "run-as $PKG sed -i 's#<boolean name=\"demo_mode\" value=\"true\" />#<boolean name=\"demo_mode\" value=\"true\" /><boolean name=\"test_flight\" value=\"true\" />#' shared_prefs/ghost_scroll_settings.xml"
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity
+sleep 6
+adb shell am start -W -a android.intent.action.SHOW_ALARMS
+adb logcat -c
+SIZE=$(adb shell wm size | sed 's/.*: //' | tr -d '\r')
+W=${SIZE%x*}; H=${SIZE#*x}
+for i in $(seq 1 90); do
+  adb logcat -d -s GhostScroll:I | grep -q "Scrolly flying" && break
+  sleep 1
+done
+sleep 3.6   # Scrolly is near the middle after ~4 s of his 8 s test flight
+DPI=$(adb shell wm density | sed 's/.*: //' | tr -d '\r')
+GH=$(( 150 * 120 / 190 * DPI / 160 ))
+adb shell input tap $((W / 2)) $((H * 4 / 10 + GH / 2))
+sleep 1
+adb exec-out screencap -p > "$OUT/90-caught.png"
+adb shell uiautomator dump /sdcard/c.xml
+adb pull /sdcard/c.xml "$OUT/90-caught-ui.xml"
+# tap "Yes, keep watching"
+B=$(grep -o 'text="Yes, keep watching"[^>]*bounds="[^"]*"' "$OUT/90-caught-ui.xml" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+set -- $B
+if [ -n "$4" ]; then adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); fi
+sleep 1.5
+adb exec-out screencap -p > "$OUT/91-after-yes.png"
+adb logcat -d -s GhostScroll:I > "$OUT/logcat-catch.txt"
+
 # back to Ghost Scroll to see the status card
 adb shell am start -W -n $PKG/.MainActivity
 sleep 15

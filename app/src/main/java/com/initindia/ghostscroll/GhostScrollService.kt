@@ -75,7 +75,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
-        overlay = OverlayController(this, this)
+        overlay = OverlayController(this, this) { prefs.testFlight }
         usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         power = getSystemService(Context.POWER_SERVICE) as PowerManager
         Stats.ensureInstallDay(this)
@@ -235,6 +235,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
     // ---- after the user catches Scrolly ----
 
     override fun onTakeBreak() {
+        Log.i(TAG, "user says: taking a break")
         overlay.hideAll()
         val home = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
@@ -247,6 +248,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
     }
 
     override fun onUseful() {
+        Log.i(TAG, "user says: watching something useful")
         useful = true
         overlay.setTint(Color.TRANSPARENT)
     }
