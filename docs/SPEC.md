@@ -40,7 +40,7 @@ Not guilt. Not fear. A gentle wake-up and a reason to look up.
 - Watching a built-in list of short-video, social, dating apps and all games
 - Adjustable time limit (global and per app)
 - Gradual orange → red screen tint
-- "Boo" the friendly ghost animation
+- "Scrolly" the friendly ghost animation
 - Encouraging pop-ups with a large rotating message pool
 - "Take a break" flow, break timer and welcome-back reward
 - 20-20-20 eye reminders
@@ -140,13 +140,13 @@ All stage times are relative to the user's **limit L** (default **30 min**, adju
 - Option in settings: **Grayscale-style tint** (a desaturating grey instead of red) for users who prefer it. *(Implementation note: a true grayscale filter needs system-level access; v1 approximates it with a neutral grey tint.)*
 
 ### 20-20-20 eye reminder
-Independent of stages: every 20 minutes of continuous watched-app use, Boo briefly holds up a sign: *"Look at something 6 m away for 20 seconds 👀"* with a 20-second countdown ring. Dismisses itself. Can be turned off.
+Independent of stages: every 20 minutes of continuous watched-app use, Scrolly briefly holds up a sign: *"Look at something 6 m away for 20 seconds 👀"* with a 20-second countdown ring. Dismisses itself. Can be turned off.
 
 ---
 
-## 8. Boo — the friendly ghost
+## 8. Scrolly — the friendly ghost
 
-Boo is our own original character and the face of the app.
+Scrolly is our own original character and the face of the app.
 
 ### Look
 - Round, soft, slightly see-through white body, like a sleepy marshmallow.
@@ -162,18 +162,18 @@ Boo is our own original character and the face of the app.
 
 | Name | When | Duration |
 |---|---|---|
-| `boo_peek` | Stage 1 | 3 s |
-| `boo_float_edge` | Stage 2 | 6 s |
-| `boo_drift_tired` | Stage 3 | 8 s |
-| `boo_sit_hold_sign` | Stage 4 + pop-up | loops while pop-up is open |
-| `boo_eye_sign` | 20-20-20 reminder | 20 s |
-| `boo_wave_goodbye` | User taps "Take a break" | 2 s, then fades out |
-| `boo_celebrate` | Welcome back after a real break, streaks | 3 s |
+| `scrolly_peek` | Stage 1 | 3 s |
+| `scrolly_float_edge` | Stage 2 | 6 s |
+| `scrolly_drift_tired` | Stage 3 | 8 s |
+| `scrolly_sit_hold_sign` | Stage 4 + pop-up | loops while pop-up is open |
+| `scrolly_eye_sign` | 20-20-20 reminder | 20 s |
+| `scrolly_wave_goodbye` | User taps "Take a break" | 2 s, then fades out |
+| `scrolly_celebrate` | Welcome back after a real break, streaks | 3 s |
 
 ### Rules
-- Boo appears **at most once every 5 minutes** outside of pop-ups, so it stays noticeable but never annoying.
-- Boo never covers more than ~20% of the screen outside pop-ups.
-- Boo's overlay is **not touchable** — taps pass through.
+- Scrolly appears **at most once every 5 minutes** outside of pop-ups, so it stays noticeable but never annoying.
+- Scrolly never covers more than ~20% of the screen outside pop-ups.
+- Scrolly's overlay is **not touchable** — taps pass through.
 
 ---
 
@@ -183,7 +183,7 @@ Boo is our own original character and the face of the app.
 Help the user *feel* "that's enough" and choose real life — kindly.
 
 ### Layout (top to bottom)
-1. **Boo** (animated, holding a sign)
+1. **Scrolly** (animated, holding a sign)
 2. **Headline** — short, warm (e.g. "Hey, it's been 45 minutes 🌤️")
 3. **Message** — one line from the message pool (`docs/messages.md`)
 4. **Live fact** — e.g. "≈ 180 short videos · neck carrying ~27 kg"
@@ -209,7 +209,7 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 - `{minutes}`, `{videos}`, `{neck_kg}` placeholders filled with live values.
 
 ### Pop-up behaviour
-- Appears with a soft fade + Boo floating in. Never a sudden flash.
+- Appears with a soft fade + Scrolly floating in. Never a sudden flash.
 - The pop-up is the only overlay that takes touches, and **only on its own card area**. Taps outside the card pass through to the app. Back button / swipe dismisses it (counts as "5 more minutes" if snoozes remain, else just closes).
 
 ---
@@ -217,12 +217,12 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 ## 10. "Take a break" flow
 
 1. User taps **"I'll take a break 🌳"**.
-2. Boo plays `boo_wave_goodbye`: *"See you outside! 🌳"*
+2. Scrolly plays `scrolly_wave_goodbye`: *"See you outside! 🌳"*
 3. Tint fades away. Ghost Scroll sends the user to the **home screen** (allowed: apps holding the overlay permission are exempt from background activity-start limits).
 4. A small **break card** opens inside Ghost Scroll (only if the user opens our app) with a 10-minute timer and one suggested activity (walk, stretch, water, look at the sky, call someone, read 5 pages).
 5. If the user stays away from watched apps for **10+ minutes**:
    - Session resets to zero.
-   - Next time they open a watched app, Boo plays `boo_celebrate`: *"Welcome back! Fresh start ✨ You took a real break."*
+   - Next time they open a watched app, Scrolly plays `scrolly_celebrate`: *"Welcome back! Fresh start ✨ You took a real break."*
    - Break counts towards the streak and "time reclaimed".
 6. If they return early, a gentle line: *"Back already? The sky's still there 🙂"* and the session continues from where it was.
 
@@ -235,7 +235,7 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 | Ghost-scroll limit (L) | 30 min | 10–120 min |
 | Per-app limits | off | per app or per group |
 | Style | Adult | Adult / Kids |
-| Boo animations | on | on / off (tint & pop-ups only) |
+| Scrolly animations | on | on / off (tint & pop-ups only) |
 | Tint colour | Orange → Red | Orange → Red / Grey |
 | 20-20-20 eye reminder | on | on / off |
 | Ear-care reminder | on | on / off |
@@ -316,7 +316,7 @@ Phone scrolling is assumed at 45–60°. Shown as "Your neck carried ~22–27 kg
 | Min / target SDK | 26 (Android 8.0) / latest |
 | Foreground detection | `UsageStatsManager.queryEvents` polled every 1 s while screen is on; polling stops on `ACTION_SCREEN_OFF` |
 | Background running | Foreground service, type `specialUse` (Android 14+), restarted on boot |
-| Overlays | `WindowManager` + `TYPE_APPLICATION_OVERLAY`; tint & Boo layers use `FLAG_NOT_TOUCHABLE` + `FLAG_NOT_FOCUSABLE`; pop-up card is a separate small touchable window |
+| Overlays | `WindowManager` + `TYPE_APPLICATION_OVERLAY`; tint & Scrolly layers use `FLAG_NOT_TOUCHABLE` + `FLAG_NOT_FOCUSABLE`; pop-up card is a separate small touchable window |
 | Opacity guard | Central `OverlayController` caps total alpha at 0.55 |
 | Animations | Lottie (`com.airbnb.android:lottie`) |
 | Storage | Room database: `sessions`, `app_usage`, `breaks`, `audio_samples`, `daily_summary` |
@@ -332,7 +332,7 @@ GhostScrollService      – foreground service, owns the session clock
 ForegroundAppTracker    – reads UsageStats events, emits current package
 AppClassifier           – watched / useful / educational decision
 SessionEngine           – counts time, grace periods, stages, snoozes
-OverlayController       – tint layer, Boo layer, pop-up window, opacity cap
+OverlayController       – tint layer, Scrolly layer, pop-up window, opacity cap
 MessagePicker           – chooses message by stage, style, time, app type, history
 AudioSampler            – headphone + volume sampling
 StatsRepository         – Room DB + daily summaries
@@ -362,13 +362,15 @@ Everything in §3 "In version 1".
 - [ ] Display-over-other-apps justification
 - [ ] Foreground service `specialUse` declaration and demo video
 - [ ] Content rating (suitable for all ages)
-- [ ] Store listing, screenshots featuring Boo, short demo video
+- [ ] Store listing, screenshots featuring Scrolly, short demo video
 - [ ] Families policy review if targeting children
 
 ---
 
-## 17. Open questions
-1. Final name and look of the ghost — "Boo" or another name?
-2. Should the default limit for kids' style be lower (e.g. 20 min)?
-3. Which languages first? (English + Hindi + …?)
-4. Should streak rules be stricter or more relaxed?
+## 17. Decisions
+- **Ghost name:** Scrolly *(decided 18 Nov 2026)*
+- **Language:** English only for v1. All text kept in `strings.xml` so other languages can be added later. *(decided 18 Nov 2026)*
+
+## 18. Open questions
+1. Should the default limit for kids' style be lower (e.g. 20 min)?
+2. Should streak rules be stricter or more relaxed?

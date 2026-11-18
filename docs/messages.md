@@ -1,6 +1,6 @@
 # Ghost Scroll — Pop-up Message Pool
 
-Messages Boo shows in pop-ups. All are original and follow the tone guide in `SPEC.md §9`:
+Messages Scrolly shows in pop-ups. All are original and follow the tone guide in `SPEC.md §9`:
 a caring friend, pointing towards real life, never shaming, never scary.
 
 Placeholders: `{minutes}` session minutes · `{videos}` estimated shorts · `{neck_kg}` estimated neck load.

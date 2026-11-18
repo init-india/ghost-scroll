@@ -5,7 +5,7 @@ An Android app that gently shows people when they're **ghost scrolling** — scr
 ## How it works
 - Watches only addictive apps: short video, social media, dating apps and games. Reading, learning, work and everyday apps are never touched.
 - After your limit (default 30 min), the screen slowly warms to **orange**, then **red**.
-- **Boo**, a friendly (never scary) ghost, appears and grows as the scrolling continues.
+- **Scrolly**, a friendly (never scary) ghost, appears and grows as the scrolling continues.
 - Encouraging pop-ups invite you to take a break, step outside and start fresh.
 - Never blocks, freezes or slows anything. Your taps always work.
 - Statistics: time spent, estimated eye, ear and neck strain, streaks and time reclaimed.
