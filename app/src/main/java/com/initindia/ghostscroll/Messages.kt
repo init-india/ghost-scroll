@@ -46,6 +46,20 @@ object Messages {
         return fill(chosen.text, sessionMin)
     }
 
+    /** Very short line for Scrolly's fire trail (docs/messages.md §13). */
+    fun pickFlight(sessionMin: Double, limitMin: Int, kids: Boolean): String {
+        val stage = stageTag(sessionMin, limitMin)
+        val flights = MessageData.ALL.filter { it.section == "flight" }
+        var pool = flights.filter { stage in it.tags && (!kids || "K" in it.tags) }
+        if (pool.isEmpty()) pool = flights.filter { !kids || "K" in it.tags }
+        if (pool.isEmpty()) pool = flights
+        val fresh = pool.filter { it.id !in recent }.ifEmpty { pool }
+        val chosen = fresh[Random.nextInt(fresh.size)]
+        recent.addLast(chosen.id)
+        while (recent.size > 6) recent.removeFirst()
+        return fill(chosen.text, sessionMin)
+    }
+
     fun tryLine(): String {
         val pool = MessageData.ALL.filter { it.section == "try" }
         return if (pool.isEmpty()) "" else pool[Random.nextInt(pool.size)].text

@@ -108,3 +108,19 @@ Tags: **S2** gentle (L – 1.5 L, e.g. 30–45 min) · **S3** invitation (1.5 L 
 ## 12. 20-20-20 eye sign
 - `eyesign_01` Look at something 6 m away for 20 seconds 👀
 - `eyesign_02` Eye break! Find the farthest thing you can see. *(K)*
+
+## 13. Flight messages (written in Scrolly's see-through fire trail — keep them very short, max ~5 words)
+- `flight_01` You're ghost scrolling 👻 *(S2, K)*
+- `flight_02` Still scrolling? Look up *(S2)*
+- `flight_03` Rest your eyes *(S2, K)*
+- `flight_04` Time flies. So do I *(S2)*
+- `flight_05` Stop the ghost scrolling *(S3)*
+- `flight_06` Take a break *(S3, K)*
+- `flight_07` Time for fresh air 🌳 *(S3, K)*
+- `flight_08` Real life is waiting *(S3)*
+- `flight_09` Your neck needs a break *(S3)*
+- `flight_10` Give your health priority *(S4)*
+- `flight_11` Enough for now. Start fresh ✨ *(S4)*
+- `flight_12` Put the phone down 💛 *(S4)*
+- `flight_13` Go play outside! *(S4, K)*
+- `flight_14` Silence is golden 🎧 *(S4)*

@@ -6,81 +6,154 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.view.View
+import kotlin.random.Random
 
-/** Scrolly, the friendly ghost, drawn in code (SPEC.md §8). */
+/**
+ * Scrolly: a hooded, cloaked ghost riding a scythe, with a fire exhaust at the tail
+ * and a cloth on the shoulder showing how long the user has been scrolling (SPEC.md §8).
+ * Drawn in a 190 × 120 box, facing right; mirrored when flying left.
+ */
 class GhostView(context: Context, private val black: Boolean) : View(context) {
-    var tired = false
+
+    companion object {
+        const val VW = 190f
+        const val VH = 120f
+        /** Tail tip (where the fire comes out), in the 190 × 120 box, facing right. */
+        const val TAIL_X = 32f
+        const val TAIL_Y = 86f
+    }
+
+    var facingLeft = false
+        set(v) { field = v; invalidate() }
+    /** Shown on the shoulder cloth, e.g. "1h 05m". */
+    var label = ""
         set(v) { field = v; invalidate() }
     var happy = false
         set(v) { field = v; invalidate() }
 
-    private val body = Path().apply {
-        moveTo(50f, 6f)
-        cubicTo(24f, 6f, 10f, 26f, 10f, 50f)
-        lineTo(10f, 92f)
-        quadTo(18f, 104f, 26f, 94f)
-        quadTo(34f, 104f, 42f, 94f)
-        quadTo(50f, 104f, 58f, 94f)
-        quadTo(66f, 104f, 74f, 94f)
-        quadTo(82f, 104f, 90f, 92f)
-        lineTo(90f, 50f)
-        cubicTo(90f, 26f, 76f, 6f, 50f, 6f)
-        close()
-    }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 2f; strokeCap = Paint.Cap.ROUND
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+    }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
     }
     private val rect = RectF()
 
+    // Shapes, in the box before the 20-unit shift that leaves room for the flame.
+    private val cloak = Path().apply {
+        moveTo(75f, 16f)
+        cubicTo(96f, 16f, 104f, 34f, 101f, 52f)
+        lineTo(106f, 90f)
+        quadTo(98f, 98f, 91f, 90f)
+        quadTo(84f, 99f, 77f, 90f)
+        quadTo(69f, 99f, 62f, 89f)
+        cubicTo(48f, 86f, 30f, 82f, 12f, 86f)
+        cubicTo(26f, 74f, 44f, 64f, 52f, 48f)
+        cubicTo(55f, 28f, 62f, 16f, 75f, 16f)
+        close()
+    }
+    private val blade = Path().apply {
+        moveTo(148f, 79f)
+        quadTo(168f, 50f, 140f, 28f)
+        quadTo(158f, 54f, 142f, 77f)
+        close()
+    }
+    private val cloth = Path().apply {
+        moveTo(68f, 42f)
+        quadTo(38f, 35f, 6f, 41f)
+        quadTo(11f, 51f, 4f, 63f)
+        quadTo(34f, 58f, 66f, 64f)
+        close()
+    }
+    private val arm = Path().apply { moveTo(96f, 56f); quadTo(104f, 70f, 112f, 83f) }
+
     init {
-        contentDescription = "Scrolly the ghost"
+        contentDescription = "Scrolly the ghost. Tap if you are watching something useful."
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val bodyColor = if (black) Color.rgb(30, 31, 36) else Color.WHITE
-        val edgeColor = if (black) Color.rgb(74, 77, 90) else Color.rgb(200, 205, 224)
-        val eyeColor = if (black) Color.WHITE else Color.rgb(43, 47, 74)
+        val s = width / VW
+        val cloakColor = if (black) Color.rgb(29, 30, 36) else Color.rgb(242, 243, 247)
+        val edgeColor = if (black) Color.rgb(84, 88, 104) else Color.rgb(176, 182, 200)
+        val faceColor = Color.rgb(11, 12, 16)
+        val eyeColor = Color.rgb(255, 233, 138)
 
         canvas.save()
-        canvas.scale(width / 100f, height / 110f)
+        canvas.scale(s, s)
+        if (facingLeft) canvas.scale(-1f, 1f, VW / 2f, 0f)
+        canvas.translate(20f, 0f)
 
-        fill.color = bodyColor
-        canvas.drawPath(body, fill)
+        // fire exhaust at the tail
+        val f = Random.nextFloat() * 4f
+        val flame = Path().apply {
+            moveTo(13f, 81f); quadTo(0f, 78f - f, -16f - f, 86f); quadTo(0f, 94f + f, 13f, 91f); close()
+        }
+        fill.color = Color.argb(230, 255, 120, 30)
+        canvas.drawPath(flame, fill)
+        val core = Path().apply {
+            moveTo(13f, 83f); quadTo(4f, 82f, -6f - f, 86f); quadTo(4f, 90f, 13f, 89f); close()
+        }
+        fill.color = Color.argb(240, 255, 221, 87)
+        canvas.drawPath(core, fill)
+
+        // scythe handle and blade
+        line.color = Color.rgb(110, 88, 66); line.strokeWidth = 4.5f
+        canvas.drawLine(14f, 100f, 150f, 78f, line)
+        fill.color = Color.rgb(205, 210, 220)
+        canvas.drawPath(blade, fill)
+        line.color = Color.rgb(140, 146, 160); line.strokeWidth = 1.5f
+        canvas.drawPath(blade, line)
+
+        // cloak
+        fill.color = cloakColor
+        canvas.drawPath(cloak, fill)
         line.color = edgeColor; line.strokeWidth = 2f
-        canvas.drawPath(body, line)
+        canvas.drawPath(cloak, line)
 
-        // eyes
+        // arm holding the scythe
+        line.color = cloakColor; line.strokeWidth = 7f
+        canvas.drawPath(arm, line)
+        fill.color = cloakColor
+        canvas.drawCircle(112f, 83f, 4.5f, fill)
+
+        // face inside the hood
+        fill.color = faceColor
+        rect.set(78f, 26f, 98f, 50f); canvas.drawOval(rect, fill)
+        fill.color = eyeColor
         if (happy) {
-            line.color = eyeColor; line.strokeWidth = 3.5f
-            val p = Path()
-            p.moveTo(32f, 48f); p.quadTo(38f, 42f, 44f, 48f)
-            p.moveTo(56f, 48f); p.quadTo(62f, 42f, 68f, 48f)
+            line.color = eyeColor; line.strokeWidth = 2.2f
+            val p = Path().apply {
+                moveTo(81.5f, 39f); quadTo(84f, 35f, 86.5f, 39f)
+                moveTo(89.5f, 39f); quadTo(92f, 35f, 94.5f, 39f)
+            }
             canvas.drawPath(p, line)
         } else {
-            val ry = if (tired) 4.5f else 8f
-            fill.color = eyeColor
-            rect.set(32f, 49f - ry, 44f, 49f + ry); canvas.drawOval(rect, fill)
-            rect.set(56f, 49f - ry, 68f, 49f + ry); canvas.drawOval(rect, fill)
-            if (!tired) {
-                fill.color = bodyColor
-                canvas.drawCircle(40f, 45f, 2f, fill)
-                canvas.drawCircle(64f, 45f, 2f, fill)
-            }
+            rect.set(81.6f, 34.5f, 86.4f, 41.5f); canvas.drawOval(rect, fill)
+            rect.set(89.6f, 34.5f, 94.4f, 41.5f); canvas.drawOval(rect, fill)
         }
-
-        // smile
-        line.color = eyeColor; line.strokeWidth = 3f
-        val mouth = Path().apply { moveTo(42f, 65f); quadTo(50f, if (happy) 74f else 71f, 58f, 65f) }
+        line.color = Color.argb(200, 255, 233, 138); line.strokeWidth = 1.6f
+        val mouth = Path().apply { moveTo(85f, 45f); quadTo(88f, if (happy) 48.5f else 47f, 91f, 45f) }
         canvas.drawPath(mouth, line)
 
-        // cheeks
-        fill.color = Color.argb(190, 255, 179, 193)
-        rect.set(22f, 56.5f, 34f, 63.5f); canvas.drawOval(rect, fill)
-        rect.set(66f, 56.5f, 78f, 63.5f); canvas.drawOval(rect, fill)
+        // cloth on the shoulder
+        fill.color = Color.rgb(142, 31, 43)
+        canvas.drawPath(cloth, fill)
+        line.color = Color.rgb(96, 18, 28); line.strokeWidth = 1.2f
+        canvas.drawPath(cloth, line)
 
         canvas.restore()
+
+        // cloth text, never mirrored
+        val cx = (if (facingLeft) VW - 56f else 56f) * s
+        text.textSize = 7.5f * s
+        canvas.drawText("SCROLLING", cx, 50f * s, text)
+        text.textSize = 9.5f * s
+        canvas.drawText(label, cx, 60.5f * s, text)
     }
 }

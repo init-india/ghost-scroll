@@ -253,7 +253,7 @@ fun SettingsCard(prefs: Prefs) {
             )
             val l = limit.roundToInt()
             Text(
-                "Quiet until $l min. Light orange from $l min, light red from ${2 * l} min. Scrolly brings a message every 5 min after $l min.",
+                "Quiet until $l min. Light orange from $l min, light red from ${2 * l} min. Every 5 min after $l min, Scrolly flies across the screen for 2 seconds. Watching something useful? Catch him!",
                 style = MaterialTheme.typography.bodySmall
             )
             if (prefs.customLimit != 0) {
@@ -269,7 +269,7 @@ fun SettingsCard(prefs: Prefs) {
                 Choice("Black", black) { black = true; prefs.blackScrolly = true }
             }
 
-            SwitchRow("Scrolly animations", "Peeks and banners", scrolly) { scrolly = it; prefs.scrollyOn = it }
+            SwitchRow("Scrolly flights", "Scrolly flies across the screen every 5 min after the limit", scrolly) { scrolly = it; prefs.scrollyOn = it }
             SwitchRow("Grey tint instead of orange/red", "Same timing, calmer colour", grey) { grey = it; prefs.greyTint = it }
             SwitchRow("Demo mode", "1 second = 1 minute, to try Ghost Scroll quickly", demo) { demo = it; prefs.demoMode = it }
         }

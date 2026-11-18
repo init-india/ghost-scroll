@@ -51,7 +51,6 @@ class GhostScrollService : Service(), OverlayController.Listener {
     private var sessionMs = 0L
     private var awayMs = 0L
     private var lastMoment = -1
-    private var lastPeek = -1
     private var useful = false
     private var markedOver = false
 
@@ -171,7 +170,6 @@ class GhostScrollService : Service(), OverlayController.Listener {
         sessionMs = 0L
         awayMs = 0L
         lastMoment = -1
-        lastPeek = -1
         useful = false
         markedOver = false
     }
@@ -191,52 +189,27 @@ class GhostScrollService : Service(), OverlayController.Listener {
         }
     }
 
-    private fun scrollySize(limit: Long): Int = when {
-        sessionMs >= 2 * limit -> 92
-        sessionMs >= limit * 3 / 2 -> 80
-        else -> 68
+    private fun label(ms: Long): String {
+        val totalMin = (ms / MIN).toInt()
+        return "${totalMin / 60}h ${(totalMin % 60).toString().padStart(2, '0')}m"
     }
 
-    /** A message moment every 5 minutes after the limit; a sneak-peek in between (SPEC.md §8). */
+    /** Every 5 minutes after the limit, Scrolly flies across the screen once (SPEC.md §8). */
     private fun evaluateMoments(limit: Long, isGame: Boolean) {
         if (useful || sessionMs < limit) return
-        val five = 5 * MIN
-        val black = prefs.blackScrolly
-        val tired = sessionMs >= limit * 3 / 2
-        val minutes = sessionMs / MIN.toDouble()
-        val k = ((sessionMs - limit) / five).toInt()
+        val k = ((sessionMs - limit) / (5 * MIN)).toInt()
         if (k > lastMoment) {
             lastMoment = k
-            val msg = Messages.pick(minutes, prefs.limitMin, prefs.kids, isGame)
-            if (k % 3 == 0) {
-                val m = minutes.toInt()
-                overlay.showCard(
-                    head = "Hey, it's been $m minutes",
-                    message = msg,
-                    fact = "≈ ${m * 4} short videos · your neck is carrying ~27 kg",
-                    tryText = Messages.tryLine(),
-                    black = black,
-                    tired = tired
-                )
-            } else if (!overlay.cardShowing()) {
-                overlay.showBanner(msg, scrollySize(limit), black, prefs.scrollyOn, tired)
-            }
-        }
-        val sincePeek = sessionMs - limit - five / 2
-        if (sincePeek >= 0) {
-            val pk = (sincePeek / five).toInt()
-            if (pk > lastPeek) {
-                lastPeek = pk
-                if (prefs.scrollyOn && !overlay.cardShowing()) overlay.showPeek(scrollySize(limit), black)
-            }
+            if (!prefs.scrollyOn) return
+            val msg = Messages.pickFlight(sessionMs / MIN.toDouble(), prefs.limitMin, prefs.kids)
+            overlay.fly(msg, label(sessionMs), prefs.blackScrolly, catchable = true)
         }
     }
 
-    // ---- pop-up card buttons ----
+    // ---- after the user catches Scrolly ----
 
     override fun onTakeBreak() {
         overlay.hideAll()
-        overlay.showGoodbye(prefs.blackScrolly)
         val home = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -245,10 +218,6 @@ class GhostScrollService : Service(), OverlayController.Listener {
             startActivity(home)
         } catch (_: Exception) {
         }
-    }
-
-    override fun onKeepWatching() {
-        // the 5-minute rhythm simply continues
     }
 
     override fun onUseful() {

@@ -1,6 +1,9 @@
 package com.initindia.ghostscroll
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
@@ -12,27 +15,30 @@ import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Draws everything Ghost Scroll shows over watched apps (SPEC.md §7–§9):
- *  - one NOT-touchable full-screen layer holding the tint, Scrolly's peeks and banners
- *  - one small touchable window for the pop-up card
+ * Everything Ghost Scroll draws over watched apps (SPEC.md §7–§9):
+ *  - a NOT-touchable full-screen layer: the light tint + Scrolly's fire trail and see-through message
+ *  - Scrolly himself, a small window that flies across the screen in ~2 s and can be caught (tapped)
+ *  - after a catch, a small question bubble: "Are you watching something useful?"
  *
  * Android 12+ only lets taps pass through an overlay whose window alpha is <= 0.8,
- * so the pass-through layer always uses window alpha 0.8 and colours are scaled to match.
+ * so the pass-through layer uses window alpha 0.8 and colours are scaled to match.
  */
 class OverlayController(private val ctx: Context, private val listener: Listener) {
 
     interface Listener {
         fun onTakeBreak()
-        fun onKeepWatching()
         fun onUseful()
     }
 
@@ -40,26 +46,36 @@ class OverlayController(private val ctx: Context, private val listener: Listener
     private val main = Handler(Looper.getMainLooper())
     private var layer: FrameLayout? = null
     private var tint: View? = null
+    private var trail: TrailView? = null
     private var tintColor = Color.TRANSPARENT
     private var tintAnim: ValueAnimator? = null
-    private var card: View? = null
-    private val cardTimeout = Runnable { hideCard() }
+
+    private var ghost: GhostView? = null
+    private var flight: ValueAnimator? = null
+    private var caught = false
+    private var bubble: View? = null
+    private val bubbleTimeout = Runnable { closeCatch() }
 
     private val passAlpha = 0.8f
+    private val overlayType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
     private fun dp(v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics).toInt()
 
-    private val overlayType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-
     private fun isNight(): Boolean =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    private fun ensureLayer(): FrameLayout {
-        layer?.let { return it }
+    private fun screenW(): Int = layer?.width?.takeIf { it > 0 } ?: ctx.resources.displayMetrics.widthPixels
+    private fun screenH(): Int = layer?.height?.takeIf { it > 0 } ?: ctx.resources.displayMetrics.heightPixels
+
+    private fun ensureLayer(): Boolean {
+        if (layer != null) return true
         val root = FrameLayout(ctx)
         val t = View(ctx)
-        root.addView(t, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val tr = TrailView(ctx)
+        val match = FrameLayout.LayoutParams.MATCH_PARENT
+        root.addView(t, FrameLayout.LayoutParams(match, match))
+        root.addView(tr, FrameLayout.LayoutParams(match, match))
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -70,6 +86,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         )
+        lp.gravity = Gravity.TOP or Gravity.START
         lp.alpha = passAlpha
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -77,22 +94,22 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         try {
             wm.addView(root, lp)
         } catch (e: Exception) {
-            return root // permission missing; nothing is shown
+            return false // permission missing; nothing is shown
         }
         layer = root
         tint = t
+        trail = tr
         tintColor = Color.TRANSPARENT
-        return root
+        return true
     }
 
-    /** colour: the visible tint colour including its alpha (max ~10%). */
+    /** color: the visible tint colour including its alpha (max 10%). */
     fun setTint(color: Int) {
         if (color == tintColor && layer != null) return
         if (Color.alpha(color) == 0 && layer == null) return
-        ensureLayer()
+        if (!ensureLayer()) return
         val v = tint ?: return
-        // compensate for the window alpha of 0.8
-        val a = (Color.alpha(color) / passAlpha).toInt().coerceIn(0, 255)
+        val a = (Color.alpha(color) / passAlpha).toInt().coerceIn(0, 255) // compensate for window alpha 0.8
         val target = Color.argb(a, Color.red(color), Color.green(color), Color.blue(color))
         val from = (v.tag as? Int) ?: Color.TRANSPARENT
         tintAnim?.cancel()
@@ -109,90 +126,107 @@ class OverlayController(private val ctx: Context, private val listener: Listener
     }
 
     fun hideAll() {
-        hideCard()
+        closeCatch()
+        removeGhost()
         tintAnim?.cancel()
         layer?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         layer = null
         tint = null
+        trail = null
         tintColor = Color.TRANSPARENT
     }
 
-    fun showPeek(sizeDp: Int, black: Boolean) {
-        val root = ensureLayer()
-        if (layer == null) return
-        val w = dp(sizeDp.toFloat())
-        val h = (w * 1.1f).toInt()
-        val g = GhostView(ctx, black)
-        val side = Random.nextInt(3)
-        val lp = FrameLayout.LayoutParams(w, h)
-        when (side) {
-            0 -> { lp.gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-            1 -> { lp.gravity = Gravity.END or Gravity.TOP; lp.topMargin = root.height / 3 }
-            else -> { lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
-        }
-        root.addView(g, lp)
-        val hidden: Float
-        val shown: Float
-        when (side) {
-            0 -> { hidden = -w.toFloat(); shown = -w * 0.35f; g.translationX = hidden }
-            1 -> { hidden = w.toFloat(); shown = w * 0.35f; g.translationX = hidden; g.scaleX = -1f }
-            else -> { hidden = -h.toFloat(); shown = -h * 0.4f; g.translationY = hidden; g.rotation = 180f }
-        }
-        val anim = g.animate().setDuration(550).setInterpolator(DecelerateInterpolator())
-        if (side == 2) anim.translationY(shown) else anim.translationX(shown)
-        anim.withEndAction {
-            g.postDelayed({
-                val back = g.animate().setDuration(450)
-                if (side == 2) back.translationY(hidden) else back.translationX(hidden)
-                back.withEndAction { root.removeView(g) }.start()
-            }, 1300)
-        }.start()
-    }
+    fun busy(): Boolean = flight != null || caught
 
-    fun showBanner(text: String, sizeDp: Int, black: Boolean, withGhost: Boolean, tired: Boolean) {
-        val root = ensureLayer()
-        if (layer == null) return
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12f), 0, dp(12f), 0)
+    /**
+     * Scrolly flies from one side of the screen to the other in ~2 s, leaving a fire trail
+     * with a see-through message. If catchable, tapping him asks "Are you watching something useful?".
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    fun fly(message: String, label: String, black: Boolean, catchable: Boolean) {
+        if (busy()) return
+        if (!ensureLayer()) return
+        val tr = trail ?: return
+        val sw = screenW().toFloat()
+        val sh = screenH().toFloat()
+        val gw = dp(200f)
+        val gh = (gw * GhostView.VH / GhostView.VW).toInt()
+        val s = gw / GhostView.VW
+        val ltr = Random.nextBoolean()
+        val startX = if (ltr) -gw.toFloat() else sw
+        val endX = if (ltr) sw else -gw.toFloat()
+        val startY = sh * (0.12f + Random.nextFloat() * 0.55f)
+        val endY = sh * (0.12f + Random.nextFloat() * 0.55f)
+        val wobble = dp(26f).toFloat()
+
+        val g = GhostView(ctx, black).apply { facingLeft = !ltr; this.label = label }
+        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        if (!catchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        val lp = WindowManager.LayoutParams(gw, gh, overlayType, flags, PixelFormat.TRANSLUCENT)
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.x = startX.toInt()
+        lp.y = startY.toInt()
+        if (!catchable) lp.alpha = passAlpha
+        try {
+            wm.addView(g, lp)
+        } catch (e: Exception) {
+            return
         }
-        if (withGhost) {
-            val g = GhostView(ctx, black).apply { this.tired = tired }
-            val w = dp(sizeDp.toFloat())
-            row.addView(g, LinearLayout.LayoutParams(w, (w * 1.1f).toInt()))
-        }
-        val night = isNight()
-        val bubble = TextView(ctx).apply {
-            this.text = text
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (night) Color.WHITE else Color.rgb(28, 32, 51))
-            setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16f).toFloat()
-                setColor(if (night) Color.rgb(40, 42, 50) else Color.WHITE)
-                setStroke(dp(2f), if (night) Color.rgb(74, 77, 90) else Color.rgb(200, 205, 224))
+        ghost = g
+        caught = false
+        tr.start(message)
+
+        if (catchable) {
+            g.setOnTouchListener { _, ev ->
+                if (ev.action == MotionEvent.ACTION_DOWN && !caught) {
+                    caught = true
+                    flight?.cancel()
+                    g.happy = true
+                    showCatchQuestion(lp.y + gh, black, label)
+                }
+                true
             }
         }
-        row.addView(bubble, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val lp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-        lp.gravity = Gravity.TOP
-        lp.topMargin = dp(90f)
-        root.addView(row, lp)
-        val width = ctx.resources.displayMetrics.widthPixels.toFloat()
-        row.translationX = -width
-        row.animate().translationX(0f).setDuration(700).setInterpolator(DecelerateInterpolator()).withEndAction {
-            row.postDelayed({
-                row.animate().translationX(width).setDuration(700).withEndAction { root.removeView(row) }.start()
-            }, 7000)
-        }.start()
+
+        flight = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 1900
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                val x = startX + (endX - startX) * t
+                val y = startY + (endY - startY) * t + sin(t * 2 * PI).toFloat() * wobble
+                lp.x = x.toInt()
+                lp.y = y.toInt()
+                try { wm.updateViewLayout(g, lp) } catch (_: Exception) {}
+                g.invalidate()
+                val tailX = x + (if (ltr) GhostView.TAIL_X else GhostView.VW - GhostView.TAIL_X) * s
+                val tailY = y + GhostView.TAIL_Y * s
+                tr.add(tailX, tailY)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    flight = null
+                    tr.end()
+                    if (!caught) removeGhost()
+                }
+            })
+            start()
+        }
     }
 
-    fun showCard(head: String, message: String, fact: String, tryText: String, black: Boolean, tired: Boolean) {
-        hideCard()
+    private fun removeGhost() {
+        flight?.cancel()
+        flight = null
+        ghost?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        ghost = null
+    }
+
+    private fun showCatchQuestion(belowY: Int, black: Boolean, label: String) {
         val night = isNight()
-        val surface = if (night) Color.rgb(32, 33, 38) else Color.WHITE
+        val surface = if (night) Color.argb(235, 32, 33, 38) else Color.argb(235, 255, 255, 255)
         val onSurface = if (night) Color.rgb(236, 237, 242) else Color.rgb(28, 32, 51)
         val muted = if (night) Color.rgb(176, 180, 196) else Color.rgb(88, 94, 118)
         val accent: Int
@@ -205,71 +239,56 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             onAccent = if (night) Color.rgb(28, 32, 51) else Color.WHITE
         }
 
-        val frame = FrameLayout(ctx)
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20f), dp(62f), dp(20f), dp(14f))
-            background = GradientDrawable().apply { cornerRadius = dp(26f).toFloat(); setColor(surface) }
-            elevation = dp(12f).toFloat()
+            setPadding(dp(16f), dp(14f), dp(16f), dp(10f))
+            background = GradientDrawable().apply { cornerRadius = dp(20f).toFloat(); setColor(surface) }
         }
-        fun text(t: String, sp: Float, color: Int, bold: Boolean = false): TextView = TextView(ctx).apply {
-            text = t
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-            setTextColor(color)
-            gravity = Gravity.CENTER
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(4f), 0, dp(4f))
-        }
-        box.addView(text(head, 21f, onSurface, true))
-        box.addView(text(message, 17f, onSurface))
-        box.addView(text(fact, 13f, muted))
-        if (tryText.isNotBlank()) box.addView(text("Try: $tryText", 14f, muted))
-
-        val primary = TextView(ctx).apply {
-            text = "I'll take a break 🌳"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        box.addView(TextView(ctx).apply {
+            text = "You caught me! 👻"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(onAccent)
+            setTextColor(onSurface)
             gravity = Gravity.CENTER
-            minHeight = dp(54f)
-            background = GradientDrawable().apply { cornerRadius = dp(16f).toFloat(); setColor(accent) }
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { hideCard(); listener.onTakeBreak() }
-        }
-        val plp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        plp.topMargin = dp(10f)
-        box.addView(primary, plp)
-
-        val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        fun small(t: String, onClick: () -> Unit): TextView = TextView(ctx).apply {
+        })
+        box.addView(TextView(ctx).apply {
+            text = "Are you watching something useful?"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(onSurface)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4f), 0, dp(8f))
+        })
+        fun button(t: String, primary: Boolean, onClick: () -> Unit): TextView = TextView(ctx).apply {
             text = t
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            minHeight = dp(48f)
+            minHeight = dp(46f)
+            setPadding(dp(10f), 0, dp(10f), 0)
             isClickable = true
             isFocusable = true
+            if (primary) {
+                setTextColor(onAccent)
+                background = GradientDrawable().apply { cornerRadius = dp(14f).toFloat(); setColor(accent) }
+            } else {
+                setTextColor(muted)
+            }
             setOnClickListener { onClick() }
         }
-        row.addView(small("Keep watching") { hideCard(); listener.onKeepWatching() },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(small("I'm watching something useful") { hideCard(); listener.onUseful() },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f))
+        val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(button("Yes, keep watching", true) {
+            closeCatch()
+            listener.onUseful()
+            main.postDelayed({ fly("Enjoy! I'll stay quiet 🙂", label, black, false) }, 250)
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(button("No, take a break 🌳", false) {
+            closeCatch()
+            listener.onTakeBreak()
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(row)
 
-        val blp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-        blp.topMargin = dp(60f)
-        frame.addView(box, blp)
-
-        val ghost = GhostView(ctx, black).apply { this.tired = tired; elevation = dp(14f).toFloat() }
-        val glp = FrameLayout.LayoutParams(dp(112f), dp(122f))
-        glp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        frame.addView(ghost, glp)
-        frame.setPadding(dp(14f), 0, dp(14f), dp(18f))
-
         val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
+            dp(310f),
             WindowManager.LayoutParams.WRAP_CONTENT,
             overlayType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -277,56 +296,26 @@ class OverlayController(private val ctx: Context, private val listener: Listener
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         )
-        lp.gravity = Gravity.BOTTOM
+        lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        lp.y = belowY.coerceIn(dp(40f), screenH() - dp(200f))
         try {
-            wm.addView(frame, lp)
+            wm.addView(box, lp)
         } catch (e: Exception) {
+            closeCatch()
             return
         }
-        card = frame
-        frame.translationY = dp(60f).toFloat()
-        frame.alpha = 0f
-        frame.animate().translationY(0f).alpha(1f).setDuration(450).start()
-        main.removeCallbacks(cardTimeout)
-        main.postDelayed(cardTimeout, 30_000)
+        bubble = box
+        main.removeCallbacks(bubbleTimeout)
+        main.postDelayed(bubbleTimeout, 8_000)
     }
 
-    fun hideCard() {
-        main.removeCallbacks(cardTimeout)
-        card?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        card = null
-    }
-
-    fun cardShowing(): Boolean = card != null
-
-    /** Scrolly waves goodbye after "I'll take a break". */
-    fun showGoodbye(black: Boolean) {
-        val root = FrameLayout(ctx)
-        val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        val g = GhostView(ctx, black).apply { happy = true }
-        col.addView(g, LinearLayout.LayoutParams(dp(120f), dp(132f)))
-        val night = isNight()
-        col.addView(TextView(ctx).apply {
-            text = "See you outside! 🌳"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (night) Color.WHITE else Color.rgb(28, 32, 51))
-            setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
-            background = GradientDrawable().apply { cornerRadius = dp(14f).toFloat(); setColor(if (night) Color.rgb(32, 33, 38) else Color.WHITE) }
-        })
-        val clp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-        clp.gravity = Gravity.CENTER
-        root.addView(col, clp)
-        val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            overlayType,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT
-        )
-        lp.alpha = passAlpha
-        try { wm.addView(root, lp) } catch (e: Exception) { return }
-        col.animate().translationY(-dp(140f).toFloat()).alpha(0f).setStartDelay(900).setDuration(1100)
-            .withEndAction { try { wm.removeView(root) } catch (_: Exception) {} }.start()
+    private fun closeCatch() {
+        main.removeCallbacks(bubbleTimeout)
+        bubble?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        bubble = null
+        if (caught) {
+            caught = false
+            removeGhost()
+        }
     }
 }
