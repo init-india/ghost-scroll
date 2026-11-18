@@ -18,5 +18,12 @@ Only two permissions: **Usage access** and **Display over other apps**. No Acces
 - [Product specification](docs/SPEC.md)
 - [Pop-up message pool](docs/messages.md)
 
-## Status
-Specification stage. Android app (Kotlin + Jetpack Compose) coming next.
+## Try it on your phone
+Download the latest test build: **[ghost-scroll.apk](https://github.com/init-india/ghost-scroll/releases/download/preview/ghost-scroll.apk)** (Android 8 or newer).
+Open the link on your Android phone, install it (allow "install unknown apps" for your browser when asked), open Ghost Scroll and allow the two permissions.
+Turn on **Demo mode** in Settings to see a whole session in about a minute (1 second = 1 minute).
+
+## Build
+Every push builds the APK with GitHub Actions (`.github/workflows/build-apk.yml`) and updates the [preview download page](https://github.com/init-india/ghost-scroll/releases/tag/preview).
+Locally: `gradle assembleDebug` with JDK 17 and the Android SDK.
+Scrolly's messages come from `docs/messages.md`; after editing it run `python3 tools/gen_messages.py`.
