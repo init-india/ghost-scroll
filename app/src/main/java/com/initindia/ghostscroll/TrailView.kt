@@ -86,10 +86,28 @@ class TrailView(context: Context) : View(context) {
             smoke.color = Color.argb((38 * fade).toInt(), 120, 120, 130)
             canvas.drawPath(path, smoke)
 
-            // see-through message
-            words.color = Color.argb((165 * fade).toInt(), 255, 255, 255)
-            words.setShadowLayer(dp(3f), 0f, 0f, Color.argb((150 * fade).toInt(), 0, 0, 0))
-            canvas.drawTextOnPath(message, path, dp(12f), dp(8f), words)
+            // see-through message, pinned to the middle of the screen so it is
+            // "written" by the exhaust as Scrolly passes and stays there while it fades
+            words.color = Color.argb((175 * fade).toInt(), 255, 255, 255)
+            words.setShadowLayer(dp(3f), 0f, 0f, Color.argb((160 * fade).toInt(), 0, 0, 0))
+            val centerX = width / 2f
+            var dist = 0f
+            var atCenter = -1f
+            for (i in 1 until ordered.size) {
+                val a = ordered[i - 1]
+                val b = ordered[i]
+                val seg = kotlin.math.hypot(b.x - a.x, b.y - a.y)
+                if (atCenter < 0f && b.x >= centerX) {
+                    val frac = if (b.x == a.x) 0f else ((centerX - a.x) / (b.x - a.x)).coerceIn(0f, 1f)
+                    atCenter = dist + seg * frac
+                }
+                dist += seg
+            }
+            if (atCenter >= 0f) {
+                val textW = words.measureText(message)
+                val offset = (atCenter - textW / 2f).coerceAtLeast(0f)
+                canvas.drawTextOnPath(message, path, offset, dp(8f), words)
+            }
         }
 
         // fire sparks near the tail

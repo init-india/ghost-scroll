@@ -151,9 +151,9 @@ class GhostView(context: Context, private val black: Boolean) : View(context) {
 
         // cloth text, never mirrored
         val cx = (if (facingLeft) VW - 56f else 56f) * s
-        text.textSize = 7.5f * s
+        text.textSize = 8.5f * s
         canvas.drawText("SCROLLING", cx, 50f * s, text)
-        text.textSize = 9.5f * s
-        canvas.drawText(label, cx, 60.5f * s, text)
+        text.textSize = 11f * s
+        canvas.drawText(label, cx, 61.5f * s, text)
     }
 }

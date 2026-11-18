@@ -151,7 +151,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         val tr = trail ?: return
         val sw = screenW().toFloat()
         val sh = screenH().toFloat()
-        val gw = dp(200f)
+        val gw = dp(150f)
         val gh = (gw * GhostView.VH / GhostView.VW).toInt()
         val s = gw / GhostView.VW
         val ltr = Random.nextBoolean()
