@@ -9,6 +9,15 @@ APK=app/build/outputs/apk/debug/app-debug.apk
 OUT=e2e-out
 mkdir -p "$OUT"
 
+# wait until the phone has fully started and is unlocked (usage stats only work then)
+for i in $(seq 1 60); do
+  adb shell dumpsys activity users | grep -q "RUNNING_UNLOCKED" && break
+  sleep 2
+done
+adb shell wm dismiss-keyguard
+adb shell input keyevent 82
+sleep 20
+
 adb install -r "$APK"
 adb shell appops set $PKG GET_USAGE_STATS allow
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
@@ -47,6 +56,14 @@ done
 
 adb shell dumpsys activity services $PKG > "$OUT/services.txt"
 adb shell dumpsys window windows > "$OUT/windows.txt"
+
+# leave the watched app for a moment, then come back (session should continue)
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb exec-out screencap -p > "$OUT/80-home.png"
+adb shell am start -W -a android.settings.SETTINGS
+sleep 4
+adb exec-out screencap -p > "$OUT/81-back-in-watched.png"
 
 # back to Ghost Scroll to see the status card
 adb shell am start -W -n $PKG/.MainActivity

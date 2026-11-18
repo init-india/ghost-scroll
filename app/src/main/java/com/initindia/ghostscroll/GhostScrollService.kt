@@ -47,7 +47,8 @@ class GhostScrollService : Service(), OverlayController.Listener {
     private val handler = Handler(Looper.getMainLooper())
 
     private var lastPkg: String? = null
-    private var lastQueryWall = System.currentTimeMillis() - 10 * MIN
+    private var firstQuery = true
+    private var lastPkgTime = 0L
     private var lastTick = SystemClock.elapsedRealtime()
 
     // session state
@@ -122,23 +123,26 @@ class GhostScrollService : Service(), OverlayController.Listener {
         }
     }
 
+    /**
+     * Finds the app on screen from Android's usage events. Looks back a full minute every time
+     * (events can arrive late on some phones) and keeps the most recent "app opened" event.
+     */
     @Suppress("DEPRECATION")
     private fun updateForegroundApp() {
         val now = System.currentTimeMillis()
-        val events = usm.queryEvents(lastQueryWall, now)
+        val from = if (firstQuery) now - 60 * MIN else now - MIN
+        firstQuery = false
+        val events = usm.queryEvents(from, now) ?: return
         val e = UsageEvents.Event()
+        var bestTime = lastPkgTime
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
-            if (e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+            if (e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND && e.timeStamp >= bestTime) {
+                bestTime = e.timeStamp
                 lastPkg = e.packageName
             }
         }
-        lastQueryWall = now - 2000
-        if (lastPkg == null) {
-            // fallback: most recently used app in the last minute
-            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now)
-            lastPkg = stats?.maxByOrNull { it.lastTimeUsed }?.packageName
-        }
+        lastPkgTime = bestTime
     }
 
     private fun limitMs(): Long = prefs.limitMin * MIN
