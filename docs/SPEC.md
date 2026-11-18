@@ -426,7 +426,7 @@ Every statistic is shown to motivate **less** screen time, never to make the use
 | Foreground detection | `UsageStatsManager.queryEvents` polled every 1 s while screen is on; polling stops on `ACTION_SCREEN_OFF` |
 | Background running | Foreground service, type `specialUse` (Android 14+), restarted on boot |
 | Overlays | `WindowManager` + `TYPE_APPLICATION_OVERLAY`; tint & Scrolly layers use `FLAG_NOT_TOUCHABLE` + `FLAG_NOT_FOCUSABLE`; pop-up card is a separate small touchable window |
-| Opacity guard | Central `OverlayController` caps total alpha at 0.55 |
+| Opacity guard | Central `OverlayController` caps total alpha at 0.40 |
 | Animations | Lottie (`com.airbnb.android:lottie`) |
 | Storage | Room database: `sessions`, `app_usage`, `breaks`, `audio_samples`, `daily_summary` |
 | Settings | Jetpack DataStore |
