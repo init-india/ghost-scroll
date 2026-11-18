@@ -423,7 +423,7 @@ Everything in §3 "In version 1".
 ## 17. Decisions
 - **Ghost name:** Scrolly *(decided 18 Nov 2026)*
 - **Languages:** all major languages and scripts (34 languages, 16 scripts, see §11.1). User picks the app language and, separately, the pop-up language. *(decided 18 Nov 2026, replaces "English only")*
-- **Language choice scope:** applies to the whole app, with an optional separate pop-up language. *(assumed 18 Nov 2026, to confirm)*
+- **Language choice scope:** app language and pop-up language are chosen separately and can be different (e.g. app in English, pop-ups in Hindi). *(decided 18 Nov 2026)*
 
 ## 18. Open questions
 1. Should the default limit for kids' style be lower (e.g. 20 min)?
