@@ -79,8 +79,10 @@ adb exec-out screencap -p > "$OUT/81-back-in-watched.png"
 
 # back to Ghost Scroll to see the status card
 adb shell am start -W -n $PKG/.MainActivity
-sleep 6
+sleep 15
 adb exec-out screencap -p > "$OUT/99-app-after.png"
+adb shell uiautomator dump /sdcard/ui.xml
+adb pull /sdcard/ui.xml "$OUT/99-app-after-ui.xml"
 
 adb logcat -d -s GhostScroll:V AndroidRuntime:E > "$OUT/logcat-ghostscroll.txt"
 adb logcat -d > "$OUT/logcat-full.txt"
