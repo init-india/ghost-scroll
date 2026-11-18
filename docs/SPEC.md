@@ -47,6 +47,7 @@ Not guilt. Not fear. A gentle wake-up and a reason to look up.
 - Statistics with eye / ear / neck estimates
 - Streaks
 - Kids and Adult styles
+- 34 languages; separate choice of app language and pop-up language
 
 ### Not in version 1 (see §15 Roadmap)
 - Slowing, freezing or blocking anything — **permanently out of scope**
@@ -235,6 +236,9 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 | Ghost-scroll limit (L) | 30 min | 10–120 min |
 | Per-app limits | off | per app or per group |
 | Style | Adult | Adult / Kids |
+| App language | phone's language (English if not supported) | any supported language (§11.1) |
+| Pop-up language | same as app | any supported language |
+| Show English too | off | on / off — adds the English line under the pop-up message |
 | Scrolly animations | on | on / off (tint & pop-ups only) |
 | Tint colour | Orange → Red | Orange → Red / Grey |
 | 20-20-20 eye reminder | on | on / off |
@@ -244,6 +248,54 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 | Watched apps / Useful apps | built-in lists | move apps between lists |
 | Statistics | — | open dashboard |
 | Reset all data | — | confirm |
+
+### 11.1 Languages
+
+The user chooses the language of the **whole app**, and can separately choose the language of **Scrolly's pop-up messages** (e.g. app in English, pop-ups in Tamil). Both can be changed at any time; the change applies instantly, no restart.
+
+During onboarding, the first screen is **"Choose your language"**, pre-selected to the phone's language when supported.
+
+#### Supported languages (v1)
+
+| Group | Languages | Script |
+|---|---|---|
+| Global | English | Latin |
+| | Spanish, Portuguese (Brazil), French, German, Italian, Turkish, Indonesian, Malay, Vietnamese, Filipino, Swahili | Latin |
+| | Russian, Ukrainian | Cyrillic |
+| | Arabic | Arabic (right-to-left) |
+| | Persian | Arabic (right-to-left) |
+| | Chinese (Simplified), Chinese (Traditional) | Han |
+| | Japanese | Kana + Kanji |
+| | Korean | Hangul |
+| | Thai | Thai |
+| Indian | Hindi, Marathi, Nepali | Devanagari |
+| | Bengali, Assamese | Bengali-Assamese |
+| | Tamil | Tamil |
+| | Telugu | Telugu |
+| | Kannada | Kannada |
+| | Malayalam | Malayalam |
+| | Gujarati | Gujarati |
+| | Punjabi | Gurmukhi |
+| | Odia | Odia |
+| | Urdu | Arabic / Nastaliq (right-to-left) |
+
+**34 languages, 16 scripts.** More can be added later without code changes (a new strings file + a new messages file).
+
+#### How it works
+- **App text:** standard Android `strings.xml` per language (`values-hi/`, `values-ta/`, …). The in-app picker uses Android's per-app language API (Android 13+) with an AppCompat fallback for older phones.
+- **Pop-up messages:** one file per language, `messages/<lang>.json`, keyed by the message IDs in `docs/messages.md` (e.g. `real_03`). Rotation history uses IDs, so switching language never repeats a message.
+- **Missing translation:** if a message ID has no translation yet, that message is skipped for that language (never shown half-translated); if a language has fewer than 30 messages ready, it is hidden from the picker.
+- **Placeholders** (`{minutes}`, `{neck_kg}`, …) are filled using the language's own number format and digits where customary (e.g. Arabic-Indic digits for Arabic).
+- **Right-to-left** (Arabic, Persian, Urdu): the pop-up card, statistics and settings mirror automatically; Scrolly floats in from the right.
+- **Fonts:** Android's built-in Noto fonts cover all listed scripts; no fonts are bundled, keeping the app small. Text sizes are checked so longer languages (e.g. Tamil, Malayalam, German) still fit the pop-up card.
+- **Kids style** messages are translated in simpler, child-friendly wording, not word-for-word.
+- **Offline:** all languages ship inside the app (v1 has no internet access).
+
+#### Translation quality
+1. English (`docs/messages.md`) is the source text.
+2. Drafts are produced for each language, adapting the meaning and warmth rather than translating word-for-word (idioms like "Silence is golden" use a local equivalent).
+3. **Every language is reviewed by a native speaker before release.** Unreviewed languages stay hidden.
+4. A short "Suggest a better translation" link in Settings opens an email to the team (no internet permission needed — uses the phone's email app).
 
 ---
 
@@ -321,7 +373,8 @@ Phone scrolling is assumed at 45–60°. Shown as "Your neck carried ~22–27 kg
 | Animations | Lottie (`com.airbnb.android:lottie`) |
 | Storage | Room database: `sessions`, `app_usage`, `breaks`, `audio_samples`, `daily_summary` |
 | Settings | Jetpack DataStore |
-| Messages | Bundled JSON generated from `docs/messages.md` |
+| Messages | Bundled `messages/<lang>.json` per language, keyed by message ID; English generated from `docs/messages.md` |
+| Languages | `strings.xml` per locale; per-app language API (Android 13+) + AppCompat fallback; RTL supported |
 | App classification | `WatchedApps.kt` built-in package list + `ApplicationInfo.category` + user overrides |
 | Battery | Target < 2% per day; no wake locks; polling only when screen on |
 | OEM battery killers | Onboarding step guides users on Xiaomi, Oppo, Vivo, Samsung, etc. to allow the app to run in background |
@@ -369,7 +422,8 @@ Everything in §3 "In version 1".
 
 ## 17. Decisions
 - **Ghost name:** Scrolly *(decided 18 Nov 2026)*
-- **Language:** English only for v1. All text kept in `strings.xml` so other languages can be added later. *(decided 18 Nov 2026)*
+- **Languages:** all major languages and scripts (34 languages, 16 scripts, see §11.1). User picks the app language and, separately, the pop-up language. *(decided 18 Nov 2026, replaces "English only")*
+- **Language choice scope:** applies to the whole app, with an optional separate pop-up language. *(assumed 18 Nov 2026, to confirm)*
 
 ## 18. Open questions
 1. Should the default limit for kids' style be lower (e.g. 20 min)?

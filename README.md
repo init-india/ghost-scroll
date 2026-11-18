@@ -8,6 +8,7 @@ An Android app that gently shows people when they're **ghost scrolling** — scr
 - **Scrolly**, a friendly (never scary) ghost, appears and grows as the scrolling continues.
 - Encouraging pop-ups invite you to take a break, step outside and start fresh.
 - Never blocks, freezes or slows anything. Your taps always work.
+- Available in 34 languages — choose the app language and Scrolly's pop-up language separately.
 - Statistics: time spent, estimated eye, ear and neck strain, streaks and time reclaimed.
 
 ## Privacy
