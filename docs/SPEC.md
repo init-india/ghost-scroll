@@ -124,7 +124,7 @@ Smart detection is an opt-in v2 feature (§15).
 
 ## 7. The stages
 
-All stage times are relative to the user's **limit L** (default **30 min**, adjustable 10–120 min in 5-min steps). Defaults shown for L = 30.
+All stage times are relative to the user's **limit L** (default **30 min for Adult style, 20 min for Kids style**, adjustable 10–120 min in 5-min steps). Defaults shown for L = 30; with Kids style (L = 20) the stages start at ~13, 20, 30 and 40 min.
 
 | Stage | Starts at | Default | Screen tint | Ghost | Pop-up |
 |---|---|---|---|---|---|
@@ -233,7 +233,7 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 
 | Setting | Default | Options |
 |---|---|---|
-| Ghost-scroll limit (L) | 30 min | 10–120 min |
+| Ghost-scroll limit (L) | 30 min (Adult) · 20 min (Kids) | 10–120 min |
 | Per-app limits | off | per app or per group |
 | Style | Adult | Adult / Kids |
 | App language | phone's language (English if not supported) | any supported language (§11.1) |
@@ -425,6 +425,7 @@ Everything in §3 "In version 1".
 - **Languages:** all major languages and scripts (34 languages, 16 scripts, see §11.1). User picks the app language and, separately, the pop-up language. *(decided 18 Nov 2026, replaces "English only")*
 - **Language choice scope:** app language and pop-up language are chosen separately and can be different (e.g. app in English, pop-ups in Hindi). *(decided 18 Nov 2026)*
 
+- **Default limits:** 30 min for Adult style, 20 min for Kids style. Switching style changes the default unless the user has set their own limit. *(decided 18 Nov 2026)*
+
 ## 18. Open questions
-1. Should the default limit for kids' style be lower (e.g. 20 min)?
-2. Should streak rules be stricter or more relaxed?
+1. Should streak rules be stricter or more relaxed?
