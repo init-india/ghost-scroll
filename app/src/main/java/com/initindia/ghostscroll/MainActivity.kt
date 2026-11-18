@@ -40,6 +40,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,8 +73,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        Live.resumes++
-        android.util.Log.i("GhostScroll", "activity resumed")
         if (Permissions.allGranted(this)) GhostScrollService.start(this)
         refresh++
     }
@@ -173,15 +172,9 @@ fun PermissionScreen(usageOk: Boolean, overlayOk: Boolean) {
 
 /** [refreshKey] changes every few seconds so the card re-reads the live values. */
 @Composable
-fun StatusCard(refreshKey: Int) {
+fun StatusCard(refreshKey: Int) = key(refreshKey) {
     val ctx = LocalContext.current
     val alive = Live.running && System.currentTimeMillis() - Live.lastTick < 10_000
-    Live.uiRefreshes++
-    Live.lastUiKey = refreshKey
-    android.util.Log.i(
-        "GhostScroll",
-        "ui refresh key=$refreshKey running=${Live.running} lastTickAgo=${System.currentTimeMillis() - Live.lastTick} watchedToday=${Stats.watchedMs(ctx, 0)}"
-    )
     val prefs = Prefs(ctx)
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -208,7 +201,7 @@ fun StatusCard(refreshKey: Int) {
 }
 
 @Composable
-fun TodayCard(refreshKey: Int) {
+fun TodayCard(refreshKey: Int) = key(refreshKey) {
     val ctx = LocalContext.current
     val today = Stats.watchedMs(ctx, 0)
     val yesterday = Stats.watchedMs(ctx, 1)

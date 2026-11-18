@@ -163,7 +163,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
         Live.sessionMs = sessionMs
         Live.lastTick = System.currentTimeMillis()
         if (++tickCount % 5 == 0 || watched) {
-            Log.d(TAG, "tick pkg=$pkg watched=$watched interactive=$interactive demo=${prefs.demoMode} session=${sessionMs / 1000}s limit=${limit / 1000}s ui=${Live.uiRefreshes} uiKey=${Live.lastUiKey} resumes=${Live.resumes}")
+            Log.d(TAG, "tick pkg=$pkg watched=$watched interactive=$interactive demo=${prefs.demoMode} session=${sessionMs / 1000}s limit=${limit / 1000}s")
         }
 
         if (watched) {
