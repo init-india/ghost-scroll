@@ -104,7 +104,7 @@ fun MainScreen(refresh: Int) {
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(5_000)
+            delay(2_000)
             tick++
         }
     }
@@ -122,13 +122,12 @@ fun MainScreen(refresh: Int) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Ghost Scroll", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        if (key < 0) Text("") // keeps 'key' used
 
         if (!usageOk || !overlayOk) {
             PermissionScreen(usageOk, overlayOk)
         } else {
-            StatusCard()
-            TodayCard()
+            StatusCard(key)
+            TodayCard(key)
             SettingsCard(prefs)
             AppsCard(prefs)
             Text(
@@ -170,8 +169,9 @@ fun PermissionScreen(usageOk: Boolean, overlayOk: Boolean) {
     )
 }
 
+/** [refreshKey] changes every few seconds so the card re-reads the live values. */
 @Composable
-fun StatusCard() {
+fun StatusCard(refreshKey: Int) {
     val ctx = LocalContext.current
     val alive = Live.running && System.currentTimeMillis() - Live.lastTick < 10_000
     val prefs = Prefs(ctx)
@@ -200,7 +200,7 @@ fun StatusCard() {
 }
 
 @Composable
-fun TodayCard() {
+fun TodayCard(refreshKey: Int) {
     val ctx = LocalContext.current
     val today = Stats.watchedMs(ctx, 0)
     val yesterday = Stats.watchedMs(ctx, 1)
@@ -227,7 +227,8 @@ fun TodayCard() {
             StatRow("Sessions", Stats.sessions(ctx, 0).toString())
             StatRow("Longest session", fmt(Stats.longestMs(ctx, 0)))
             StatRow("Breaks taken", Stats.breaks(ctx, 0).toString())
-            StatRow("Streak", if (streak >= 7) "🌳 $streak days" else if (streak >= 3) "🌿 $streak days" else "🌱 $streak days")
+            val days = if (streak == 1) "1 day" else "$streak days"
+            StatRow("Streak", if (streak >= 7) "🌳 $days" else if (streak >= 3) "🌿 $days" else "🌱 $days")
             if (lastWeek > 0) {
                 val pct = ((lastWeek - thisWeek) * 100.0 / lastWeek).roundToInt()
                 StatRow("This week vs last", if (pct >= 0) "↓ $pct%" else "↑ ${-pct}%")
