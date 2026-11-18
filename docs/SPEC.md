@@ -140,23 +140,36 @@ All times are relative to the user's **limit L** (default **30 min for Adult sty
 | Time | Screen | Scrolly | Messages |
 |---|---|---|---|
 | **0 – 30 min** | normal | hidden | **nothing — Ghost Scroll does not bother the user at all** |
-| **30 min** | soft orange starts fading in | floats in | **First pop-up card** (gentle) |
-| **30 – 60 min** | slowly shifts orange → red, minute by minute | sneak-peeks between messages | **A message every 5 min** (35, 40, 45, 50, 55) |
-| **60 min** | reaches light see-through red | floats in | Pop-up card |
-| **After 60 min** | stays light red | keeps sneak-peeking | **A message every 5 min, for as long as the user keeps scrolling** |
+| **30 min** | very light orange appears | floats in | **First pop-up card** (gentle) |
+| **30 – 60 min** | stays **light orange**, getting slowly a little denser minute by minute | sneak-peeks between messages | **A message every 5 min** (35, 40, 45, 50, 55) |
+| **60 min** | orange changes to **light red** | floats in | Pop-up card |
+| **After 60 min** | light red, getting slowly a little denser, then holds | keeps sneak-peeking | **A message every 5 min, for as long as the user keeps scrolling** |
 
-With Kids style (L = 20) the same pattern runs at 20 min (orange starts) and 40 min (red).
+At every stage the tint is light enough that Facebook (or any watched app) can be used normally: text stays readable, photos stay recognisable, and every tap, swipe and scroll works.
+
+With Kids style (L = 20) the same pattern runs: light orange from 20 min, light red from 40 min.
 
 ### Tint rules
 - **0 – L:** no tint.
-- **L → 2L:** colour moves smoothly from soft orange (~10% opacity) to light red (~35%), updating every minute so the change is gradual, never a sudden flash.
-- **After 2L:** stays light red at **~35–40% opacity**. It is a clear signal, but the screen stays fully readable and every tap, swipe and scroll works normally.
-- **Hard cap:** total opacity of all Ghost Scroll layers together is never above **0.55** (well under Android 12's 0.8 limit for pass-through overlays), so the app underneath is never disturbed.
+- **L → 2L (orange phase):** light orange only. Opacity rises slowly from **~6% to ~20%**, updated every minute so the change is gradual, never a sudden flash. No red in this phase.
+- **At 2L:** the colour changes from orange to **light red** at ~12%, blended over about a minute.
+- **2L → 3L (red phase):** light red rises slowly from **~12% to ~32%**, then holds at ~32% for as long as scrolling continues.
+- **Never in the way:** the tint is a gentle colour wash, not a cover. Text stays readable and every tap, swipe and scroll works normally.
+- **Hard cap:** total opacity of all Ghost Scroll layers together (tint + Scrolly) is never above **0.40**, well under Android 12's 0.8 limit for pass-through overlays.
 - Tint disappears instantly when the user leaves the watched app, and comes back at the current colour when they return (unless the timer has reset).
 - Option in settings: **Grey tint** instead of orange/red.
 
 ### Eye reminders
 Eye-care lines (look far away, blink) are part of the 5-minute message rotation after the limit. A separate 20-20-20 reminder **before** the limit is available as an optional setting, **off by default**, so the first 30 minutes stay undisturbed.
+
+---
+
+## 7a. The app's own look
+
+Ghost Scroll's own screens (onboarding, settings, statistics, language picker, the pop-up card) have **no custom background colours**. Everything follows the **phone's system defaults**:
+- System light / dark theme, switching automatically with the phone.
+- System default background, text colours and fonts (Material 3 defaults; Material You dynamic colours on Android 12+ so buttons and switches take the phone's own accent colour).
+- The only colours Ghost Scroll adds on purpose are the **orange / red tint** over watched apps and **Scrolly** himself.
 
 ---
 
@@ -408,7 +421,7 @@ Every statistic is shown to motivate **less** screen time, never to make the use
 
 | Area | Choice |
 |---|---|
-| Language / UI | Kotlin, Jetpack Compose |
+| Language / UI | Kotlin, Jetpack Compose, Material 3 with system light/dark theme and dynamic colour; no custom background colours |
 | Min / target SDK | 26 (Android 8.0) / latest |
 | Foreground detection | `UsageStatsManager.queryEvents` polled every 1 s while screen is on; polling stops on `ACTION_SCREEN_OFF` |
 | Background running | Foreground service, type `specialUse` (Android 14+), restarted on boot |
@@ -476,6 +489,8 @@ Everything in §3 "In version 1".
 - **Timeline:** nothing for the first L minutes; from L to 2L the tint moves orange → red and a message appears every 5 min; after 2L the screen stays light red (never interfering) and messages continue every 5 min. *(decided 18 Nov 2026)*
 - **Timer reset:** a 5-min break resets the timer before/during the orange phase; a 10-min break is needed after 2L. Scrolly stays silent after a reset. *(decided 18 Nov 2026)*
 - **Scrolly's role:** pop-up cards every 15 min, Scrolly banners at the other 5-min moments, and short sneak-peeks in between. *(decided 18 Nov 2026)*
+- **Tint:** light orange from L to 2L, slowly denser (~6% → 20%); light red from 2L, slowly denser (~12% → 32%) then holds; never interferes with using the app. *(decided 18 Nov 2026)*
+- **App look:** no custom background colours; system defaults everywhere (light/dark, dynamic colour). *(decided 18 Nov 2026)*
 
 ## 18. Open questions
 None at the moment.
