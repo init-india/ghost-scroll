@@ -98,10 +98,8 @@ sleep 1
 adb exec-out screencap -p > "$OUT/90-caught.png"
 adb shell uiautomator dump /sdcard/c.xml
 adb pull /sdcard/c.xml "$OUT/90-caught-ui.xml"
-# tap "Yes, keep watching"
-B=$(grep -o 'text="Yes, keep watching"[^>]*bounds="[^"]*"' "$OUT/90-caught-ui.xml" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
-set -- $B
-if [ -n "$4" ]; then adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); fi
+# tap "Yes, keep watching" (overlays are not in uiautomator dumps, so tap by position)
+adb shell input tap $(( W / 2 - 72 * DPI / 160 )) $(( H * 4 / 10 + GH + 91 * DPI / 160 ))
 sleep 1.5
 adb exec-out screencap -p > "$OUT/91-after-yes.png"
 adb logcat -d -s GhostScroll:I > "$OUT/logcat-catch.txt"
