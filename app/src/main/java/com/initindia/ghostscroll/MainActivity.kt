@@ -1,0 +1,365 @@
+package com.initindia.ghostscroll
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+class MainActivity : ComponentActivity() {
+
+    private var refresh by mutableIntStateOf(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        Stats.ensureInstallDay(this)
+        setContent {
+            GhostTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    MainScreen(refresh)
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (Permissions.allGranted(this)) GhostScrollService.start(this)
+        refresh++
+    }
+}
+
+@Composable
+fun GhostTheme(content: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    val dark = isSystemInDarkTheme()
+    val scheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && dark -> dynamicDarkColorScheme(ctx)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(ctx)
+        dark -> darkColorScheme()
+        else -> lightColorScheme()
+    }
+    MaterialTheme(colorScheme = scheme, content = content)
+}
+
+private fun fmt(ms: Long): String {
+    val totalMin = (ms / 60_000L).toInt()
+    val h = totalMin / 60
+    val m = totalMin % 60
+    return if (h > 0) "$h h ${m.toString().padStart(2, '0')} min" else "$m min"
+}
+
+@Composable
+fun MainScreen(refresh: Int) {
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs(ctx) }
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5_000)
+            tick++
+        }
+    }
+    // read refresh + tick so the screen updates
+    val key = refresh + tick
+    val usageOk = Permissions.hasUsage(ctx)
+    val overlayOk = Permissions.hasOverlay(ctx)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Ghost Scroll", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        if (key < 0) Text("") // keeps 'key' used
+
+        if (!usageOk || !overlayOk) {
+            PermissionScreen(usageOk, overlayOk)
+        } else {
+            TodayCard()
+            SettingsCard(prefs)
+            AppsCard(prefs)
+            Text(
+                "Everything stays on your phone. Ghost Scroll never blocks, freezes or slows any app.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+@Composable
+fun PermissionScreen(usageOk: Boolean, overlayOk: Boolean) {
+    val ctx = LocalContext.current
+    Text(
+        "Ghost Scroll gently shows you when you're scrolling on autopilot. It needs two permissions, and nothing else.",
+        style = MaterialTheme.typography.bodyLarge
+    )
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("1. Usage access", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("To know which app is open, not what you do inside it. Everything stays on your phone.")
+            if (usageOk) Text("✓ Allowed") else Button(onClick = {
+                ctx.startActivity(Permissions.usageIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text("Allow usage access") }
+        }
+    }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("2. Display over other apps", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("To show the gentle colour and Scrolly on top of social apps. Your taps always go through.")
+            if (overlayOk) Text("✓ Allowed") else Button(onClick = {
+                ctx.startActivity(Permissions.overlayIntent(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text("Allow display over other apps") }
+        }
+    }
+    Text(
+        "Some phones (Xiaomi, Oppo, Vivo, Samsung…) stop apps in the background. If Ghost Scroll stops working, allow it to run in the background in your phone's battery settings.",
+        style = MaterialTheme.typography.bodySmall
+    )
+}
+
+@Composable
+fun TodayCard() {
+    val ctx = LocalContext.current
+    val today = Stats.watchedMs(ctx, 0)
+    val yesterday = Stats.watchedMs(ctx, 1)
+    val reclaimed = (yesterday - today).coerceAtLeast(0L)
+    val streak = Stats.streak(ctx)
+    val thisWeek = Stats.weekMs(ctx, 0)
+    val lastWeek = Stats.weekMs(ctx, 1)
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Time given back to life today", style = MaterialTheme.typography.labelLarge)
+            Text(fmt(reclaimed), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+            Text(
+                if (yesterday == 0L) "Compared with yesterday, once there is a yesterday."
+                else if (today < yesterday) "${fmt(yesterday - today)} less than yesterday so far 🎉"
+                else "A bit more than yesterday. Small steps — try one break.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            StatRow("Ghost scrolling today", fmt(today))
+            StatRow("Sessions", Stats.sessions(ctx, 0).toString())
+            StatRow("Longest session", fmt(Stats.longestMs(ctx, 0)))
+            StatRow("Breaks taken", Stats.breaks(ctx, 0).toString())
+            StatRow("Streak", if (streak >= 7) "🌳 $streak days" else if (streak >= 3) "🌿 $streak days" else "🌱 $streak days")
+            if (lastWeek > 0) {
+                val pct = ((lastWeek - thisWeek) * 100.0 / lastWeek).roundToInt()
+                StatRow("This week vs last", if (pct >= 0) "↓ $pct%" else "↑ ${-pct}%")
+            }
+            HorizontalDivider()
+            Text("Your body today (estimates)", fontWeight = FontWeight.Bold)
+            StatRow("Eyes on close screen", fmt(today))
+            StatRow("Neck load (head bent ~45–60°)", "~22–27 kg")
+        }
+    }
+}
+
+@Composable
+fun StatRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label)
+        Text(value, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun SettingsCard(prefs: Prefs) {
+    var kids by remember { mutableStateOf(prefs.kids) }
+    var limit by remember { mutableStateOf(prefs.limitMin.toFloat()) }
+    var black by remember { mutableStateOf(prefs.blackScrolly) }
+    var scrolly by remember { mutableStateOf(prefs.scrollyOn) }
+    var grey by remember { mutableStateOf(prefs.greyTint) }
+    var demo by remember { mutableStateOf(prefs.demoMode) }
+
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+            Text("Style", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Choice("Adult", !kids) {
+                    kids = false; prefs.kids = false
+                    if (prefs.customLimit == 0) limit = 30f
+                }
+                Choice("Kids", kids) {
+                    kids = true; prefs.kids = true
+                    if (prefs.customLimit == 0) limit = 20f
+                }
+            }
+
+            Text("Ghost-scroll limit: ${limit.roundToInt()} min", fontWeight = FontWeight.Bold)
+            Slider(
+                value = limit,
+                onValueChange = { limit = ((it / 5f).roundToInt() * 5).toFloat() },
+                onValueChangeFinished = { prefs.customLimit = limit.roundToInt() },
+                valueRange = 10f..120f,
+                steps = 21
+            )
+            val l = limit.roundToInt()
+            Text(
+                "Quiet until $l min. Light orange from $l min, light red from ${2 * l} min. Scrolly brings a message every 5 min after $l min.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (prefs.customLimit != 0) {
+                TextButton(onClick = {
+                    prefs.customLimit = 0
+                    limit = prefs.limitMin.toFloat()
+                }) { Text("Use the style's default limit") }
+            }
+
+            Text("Scrolly colour", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Choice("White", !black) { black = false; prefs.blackScrolly = false }
+                Choice("Black", black) { black = true; prefs.blackScrolly = true }
+            }
+
+            SwitchRow("Scrolly animations", "Peeks and banners", scrolly) { scrolly = it; prefs.scrollyOn = it }
+            SwitchRow("Grey tint instead of orange/red", "Same timing, calmer colour", grey) { grey = it; prefs.greyTint = it }
+            SwitchRow("Demo mode", "1 second = 1 minute, to try Ghost Scroll quickly", demo) { demo = it; prefs.demoMode = it }
+        }
+    }
+}
+
+@Composable
+fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(vertical = 4.dp)
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.padding(start = 6.dp))
+        Text(label)
+    }
+}
+
+@Composable
+fun SwitchRow(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            Text(sub, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+private data class AppEntry(val pkg: String, val label: String)
+
+@Composable
+fun AppsCard(prefs: Prefs) {
+    val ctx = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    var version by remember { mutableIntStateOf(0) }
+    val apps = remember {
+        val pm = ctx.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        @Suppress("DEPRECATION")
+        val list = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+        list.map { AppEntry(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+            .distinctBy { it.pkg }
+            .filter { it.pkg != ctx.packageName }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Watched apps", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "Social, short video, dating apps and games are watched. Reading, learning, work and everyday apps never are. Change any app here.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            OutlinedButton(onClick = { open = !open }) { Text(if (open) "Hide apps" else "Show apps") }
+            if (open) {
+                if (version < 0) Text("")
+                apps.forEach { app ->
+                    val watched = Apps.isWatched(ctx, app.pkg, prefs)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(app.label, Modifier.weight(1f))
+                        Switch(checked = watched, onCheckedChange = { on ->
+                            val def = Apps.watchedByDefault(ctx, app.pkg)
+                            val fw = prefs.forceWatched.toMutableSet()
+                            val fu = prefs.forceUseful.toMutableSet()
+                            fw.remove(app.pkg); fu.remove(app.pkg)
+                            if (on && !def) fw.add(app.pkg)
+                            if (!on && def) fu.add(app.pkg)
+                            prefs.forceWatched = fw
+                            prefs.forceUseful = fu
+                            version++
+                        })
+                    }
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+        }
+    }
+}
