@@ -1,7 +1,5 @@
 package com.initindia.ghostscroll
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -13,6 +11,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -51,7 +51,8 @@ class OverlayController(private val ctx: Context, private val listener: Listener
     private var tintAnim: ValueAnimator? = null
 
     private var ghost: GhostView? = null
-    private var flight: ValueAnimator? = null
+    private var flying = false
+    private var flightFrame: Runnable? = null
     private var caught = false
     private var bubble: View? = null
     private val bubbleTimeout = Runnable { closeCatch() }
@@ -94,6 +95,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         try {
             wm.addView(root, lp)
         } catch (e: Exception) {
+            Log.e("GhostScroll", "could not add tint layer", e)
             return false // permission missing; nothing is shown
         }
         layer = root
@@ -136,7 +138,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         tintColor = Color.TRANSPARENT
     }
 
-    fun busy(): Boolean = flight != null || caught
+    fun busy(): Boolean = flying || caught
 
     /**
      * Scrolly flies from one side of the screen to the other in ~2 s, leaving a fire trail
@@ -173,8 +175,10 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         try {
             wm.addView(g, lp)
         } catch (e: Exception) {
+            Log.e("GhostScroll", "could not add Scrolly", e)
             return
         }
+        Log.i("GhostScroll", "Scrolly flying, ltr=$ltr")
         ghost = g
         caught = false
         tr.start(message)
@@ -183,7 +187,9 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             g.setOnTouchListener { _, ev ->
                 if (ev.action == MotionEvent.ACTION_DOWN && !caught) {
                     caught = true
-                    flight?.cancel()
+                    flightFrame?.let { main.removeCallbacks(it) }
+                    flying = false
+                    tr.end()
                     g.happy = true
                     showCatchQuestion(lp.y + gh, black, label)
                 }
@@ -191,11 +197,14 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             }
         }
 
-        flight = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1900
-            interpolator = LinearInterpolator()
-            addUpdateListener {
-                val t = it.animatedValue as Float
+        // Frame loop driven by the clock, so it also works when the phone's
+        // "animation scale" / "remove animations" setting is off.
+        val startAt = SystemClock.uptimeMillis()
+        val durationMs = 1900f
+        val frame = object : Runnable {
+            override fun run() {
+                if (ghost !== g || caught) return
+                val t = ((SystemClock.uptimeMillis() - startAt) / durationMs).coerceAtMost(1f)
                 val x = startX + (endX - startX) * t
                 val y = startY + (endY - startY) * t + sin(t * 2 * PI).toFloat() * wobble
                 lp.x = x.toInt()
@@ -205,21 +214,24 @@ class OverlayController(private val ctx: Context, private val listener: Listener
                 val tailX = x + (if (ltr) GhostView.TAIL_X else GhostView.VW - GhostView.TAIL_X) * s
                 val tailY = y + GhostView.TAIL_Y * s
                 tr.add(tailX, tailY)
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    flight = null
+                if (t < 1f) {
+                    main.postDelayed(this, 16)
+                } else {
+                    flying = false
                     tr.end()
-                    if (!caught) removeGhost()
+                    removeGhost()
                 }
-            })
-            start()
+            }
         }
+        flying = true
+        flightFrame = frame
+        main.post(frame)
     }
 
     private fun removeGhost() {
-        flight?.cancel()
-        flight = null
+        flightFrame?.let { main.removeCallbacks(it) }
+        flightFrame = null
+        flying = false
         ghost?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         ghost = null
     }

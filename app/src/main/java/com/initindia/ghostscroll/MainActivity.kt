@@ -127,6 +127,7 @@ fun MainScreen(refresh: Int) {
         if (!usageOk || !overlayOk) {
             PermissionScreen(usageOk, overlayOk)
         } else {
+            StatusCard()
             TodayCard()
             SettingsCard(prefs)
             AppsCard(prefs)
@@ -167,6 +168,35 @@ fun PermissionScreen(usageOk: Boolean, overlayOk: Boolean) {
         "Some phones (Xiaomi, Oppo, Vivo, Samsung…) stop apps in the background. If Ghost Scroll stops working, allow it to run in the background in your phone's battery settings.",
         style = MaterialTheme.typography.bodySmall
     )
+}
+
+@Composable
+fun StatusCard() {
+    val ctx = LocalContext.current
+    val alive = Live.running && System.currentTimeMillis() - Live.lastTick < 10_000
+    val prefs = Prefs(ctx)
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (alive) "✓ Ghost Scroll is running" else "Ghost Scroll is not running",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            if (!alive) {
+                Text("Close and reopen Ghost Scroll. If it keeps stopping, allow it to run in the background in your phone's battery settings.")
+                Button(onClick = { GhostScrollService.start(ctx) }) { Text("Start now") }
+            } else {
+                val sec = Live.sessionMs / 1000
+                Text("Current ghost-scroll session: ${sec / 60} min", style = MaterialTheme.typography.bodyMedium)
+                if (prefs.demoMode) {
+                    Text(
+                        "Demo mode is on: 1 second = 1 minute. Open a watched app (YouTube, Instagram, Facebook…). After ${prefs.limitMin} seconds the screen turns light orange and Scrolly flies across every 5 seconds.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

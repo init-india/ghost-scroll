@@ -17,6 +17,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 
 /**
  * Counts ghost-scroll time in watched apps and drives the tint, Scrolly and pop-ups.
@@ -27,12 +28,14 @@ class GhostScrollService : Service(), OverlayController.Listener {
     companion object {
         private const val CHANNEL = "ghost_scroll_status"
         private const val MIN = 60_000L
+        const val TAG = "GhostScroll"
 
         fun start(ctx: Context) {
             val i = Intent(ctx, GhostScrollService::class.java)
             try {
                 ctx.startForegroundService(i)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e(TAG, "could not start service", e)
             }
         }
     }
@@ -53,12 +56,14 @@ class GhostScrollService : Service(), OverlayController.Listener {
     private var lastMoment = -1
     private var useful = false
     private var markedOver = false
+    private var tickCount = 0
 
     private val loop = object : Runnable {
         override fun run() {
             try {
                 tick()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e(TAG, "tick failed", e)
             }
             handler.postDelayed(this, 1000)
         }
@@ -74,6 +79,8 @@ class GhostScrollService : Service(), OverlayController.Listener {
         power = getSystemService(Context.POWER_SERVICE) as PowerManager
         Stats.ensureInstallDay(this)
         goForeground()
+        Live.running = true
+        Log.i(TAG, "service created")
         handler.post(loop)
     }
 
@@ -85,6 +92,8 @@ class GhostScrollService : Service(), OverlayController.Listener {
     override fun onDestroy() {
         handler.removeCallbacks(loop)
         overlay.hideAll()
+        Live.running = false
+        Log.i(TAG, "service destroyed")
         super.onDestroy()
     }
 
@@ -125,6 +134,11 @@ class GhostScrollService : Service(), OverlayController.Listener {
             }
         }
         lastQueryWall = now - 2000
+        if (lastPkg == null) {
+            // fallback: most recently used app in the last minute
+            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now)
+            lastPkg = stats?.maxByOrNull { it.lastTimeUsed }?.packageName
+        }
     }
 
     private fun limitMs(): Long = prefs.limitMin * MIN
@@ -140,6 +154,13 @@ class GhostScrollService : Service(), OverlayController.Listener {
         val pkg = lastPkg
         val watched = interactive && pkg != null && Apps.isWatched(this, pkg, prefs)
         val limit = limitMs()
+        Live.pkg = pkg
+        Live.watched = watched
+        Live.sessionMs = sessionMs
+        Live.lastTick = System.currentTimeMillis()
+        if (++tickCount % 5 == 0 || watched) {
+            Log.d(TAG, "tick pkg=$pkg watched=$watched interactive=$interactive demo=${prefs.demoMode} session=${sessionMs / 1000}s limit=${limit / 1000}s")
+        }
 
         if (watched) {
             if (sessionMs == 0L) Stats.addSession(this)
@@ -202,6 +223,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
             lastMoment = k
             if (!prefs.scrollyOn) return
             val msg = Messages.pickFlight(sessionMs / MIN.toDouble(), prefs.limitMin, prefs.kids)
+            Log.i(TAG, "flight k=$k msg=$msg")
             overlay.fly(msg, label(sessionMs), prefs.blackScrolly, catchable = true)
         }
     }
