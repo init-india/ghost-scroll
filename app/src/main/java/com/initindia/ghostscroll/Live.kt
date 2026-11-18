@@ -7,4 +7,7 @@ object Live {
     @Volatile var watched = false
     @Volatile var sessionMs = 0L
     @Volatile var lastTick = 0L
+    @Volatile var uiRefreshes = 0
+    @Volatile var resumes = 0
+    @Volatile var lastUiKey = -1
 }
