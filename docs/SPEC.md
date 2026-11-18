@@ -151,11 +151,11 @@ With Kids style (L = 20) the same pattern runs: light orange from 20 min, light 
 
 ### Tint rules
 - **0 – L:** no tint.
-- **L → 2L (orange phase):** light orange only. Opacity rises slowly from **~6% to ~20%**, updated every minute so the change is gradual, never a sudden flash. No red in this phase.
-- **At 2L:** the colour changes from orange to **light red** at ~12%, blended over about a minute.
-- **2L → 3L (red phase):** light red rises slowly from **~12% to ~32%**, then holds at ~32% for as long as scrolling continues.
+- **L → 2L (orange phase):** light orange only. Opacity rises slowly from **1% to 10%**, updated every minute so the change is gradual, never a sudden flash. No red in this phase.
+- **At 2L:** the colour changes from orange to **light red**, starting again at **1%**, blended over about a minute.
+- **2L → 3L (red phase):** light red rises slowly from **1% to 10%**, then holds at 10% for as long as scrolling continues.
 - **Never in the way:** the tint is a gentle colour wash, not a cover. Text stays readable and every tap, swipe and scroll works normally.
-- **Hard cap:** total opacity of all Ghost Scroll layers together (tint + Scrolly) is never above **0.40**, well under Android 12's 0.8 limit for pass-through overlays.
+- **Hard cap:** the tint itself never goes above **10%** opacity. Total of all Ghost Scroll layers stays far under Android 12's 0.8 limit for pass-through overlays.
 - Tint disappears instantly when the user leaves the watched app, and comes back at the current colour when they return (unless the timer has reset).
 - Option in settings: **Grey tint** instead of orange/red.
 
@@ -183,6 +183,7 @@ Scrolly is our own original character and the face of the app. Scrolly is the on
 - No teeth, no dark faces, no glowing red eyes, no sudden appearances.
 - **Kids style:** rounder, brighter, extra cute, simple words.
 - **Adult style:** slightly more mysterious and calm, still never scary.
+- **Colour option: White or Black Scrolly** (Settings, default White). Black Scrolly has a soft charcoal body with white eyes; both keep the same friendly face and pink cheeks, and both are clearly visible on light and dark apps.
 
 ### Story
 > The longer you scroll, the more Scrolly shows up. Put the phone down — and Scrolly quietly goes away.
@@ -283,6 +284,7 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 | App language | phone's language (English if not supported) | any supported language (§11.1) |
 | Pop-up language | same as app | any supported language |
 | Show English too | off | on / off — adds the English line under the pop-up message |
+| Scrolly colour | White | White / Black |
 | Scrolly animations | on | on / off (tint & pop-ups only) |
 | Tint colour | Orange → Red | Orange → Red / Grey |
 | 20-20-20 eye reminder before the limit | off | on / off |
@@ -426,7 +428,7 @@ Every statistic is shown to motivate **less** screen time, never to make the use
 | Foreground detection | `UsageStatsManager.queryEvents` polled every 1 s while screen is on; polling stops on `ACTION_SCREEN_OFF` |
 | Background running | Foreground service, type `specialUse` (Android 14+), restarted on boot |
 | Overlays | `WindowManager` + `TYPE_APPLICATION_OVERLAY`; tint & Scrolly layers use `FLAG_NOT_TOUCHABLE` + `FLAG_NOT_FOCUSABLE`; pop-up card is a separate small touchable window |
-| Opacity guard | Central `OverlayController` caps total alpha at 0.40 |
+| Opacity guard | Central `OverlayController` caps tint alpha at 0.10 |
 | Animations | Lottie (`com.airbnb.android:lottie`) |
 | Storage | Room database: `sessions`, `app_usage`, `breaks`, `audio_samples`, `daily_summary` |
 | Settings | Jetpack DataStore |
@@ -489,8 +491,9 @@ Everything in §3 "In version 1".
 - **Timeline:** nothing for the first L minutes; from L to 2L the tint moves orange → red and a message appears every 5 min; after 2L the screen stays light red (never interfering) and messages continue every 5 min. *(decided 18 Nov 2026)*
 - **Timer reset:** a 5-min break resets the timer before/during the orange phase; a 10-min break is needed after 2L. Scrolly stays silent after a reset. *(decided 18 Nov 2026)*
 - **Scrolly's role:** pop-up cards every 15 min, Scrolly banners at the other 5-min moments, and short sneak-peeks in between. *(decided 18 Nov 2026)*
-- **Tint:** light orange from L to 2L, slowly denser (~6% → 20%); light red from 2L, slowly denser (~12% → 32%) then holds; never interferes with using the app. *(decided 18 Nov 2026)*
+- **Tint:** light orange from L to 2L, slowly denser (1% → 10%); light red from 2L, slowly denser (1% → 10%) then holds at 10%; never interferes with using the app. *(decided 18 Nov 2026)*
 - **App look:** no custom background colours; system defaults everywhere (light/dark, dynamic colour). *(decided 18 Nov 2026)*
+- **Scrolly colour:** user can choose White (default) or Black. *(decided 18 Nov 2026)*
 
 ## 18. Open questions
 None at the moment.
