@@ -24,6 +24,8 @@ Not guilt. Not fear. A gentle wake-up and a reason to look up.
 
 ## 2. Design principles
 
+> **The core rule:** nobody should look at a screen or scroll unnecessarily for more than **30 minutes to 1 hour** at a time. After that, Ghost Scroll helps them think beyond the phone and do something real and productive. Every feature below serves this rule.
+
 1. **Never block, never break.** The watched apps always keep working. No freezing, no slowing down, no locking. Every overlay lets touches pass through.
 2. **Encourage, don't shame.** Every message invites the user towards something good (nature, people, rest, a book) rather than scolding them.
 3. **Kid-safe.** Nothing scary, no jump-scares, no harsh language. A child should like the ghost, not fear it.
@@ -302,7 +304,7 @@ During onboarding, the first screen is **"Choose your language"**, pre-selected 
 ## 12. Statistics
 
 ### Screens
-- **Today:** total ghost-scroll time, sessions, longest session, breaks taken, current streak.
+- **Today:** time reclaimed (headline), total ghost-scroll time, change vs yesterday, sessions, longest session, breaks taken, current streak.
 - **This week:** bar chart per day, per app breakdown, change vs last week ("↓ 18%").
 - **By hour:** heat strip showing when ghost scrolling happens most (e.g. 11 pm – 1 am).
 - **Health estimates:** eyes, ears, neck (below).
@@ -345,8 +347,21 @@ Phone scrolling is assumed at 45–60°. Shown as "Your neck carried ~22–27 kg
 - 📞 a long call with someone you love
 
 ### Streaks
-- A **day counts** if total ghost-scroll time ≤ L × 2 *and* at least one break was taken when invited (or no pop-up was needed).
-- Shown as 🌱 → 🌿 → 🌳 as the streak grows.
+Simple rule, matching the core rule (§2): **a day counts if no ghost-scroll session went past the user's limit.**
+- Stopping when Scrolly first asks still counts: there is a 5-minute grace after the first pop-up to finish what you were doing.
+- Any session that goes beyond limit + 5 min means the day does not count.
+- Shown as 🌱 → 🌿 → 🌳 as the streak grows. Milestones at 3, 7, 14, 30 and 100 days with a Scrolly celebration.
+- A broken streak is never shamed: *"Tomorrow is a fresh start 🌱"*. The best streak is always remembered.
+
+### Stats that encourage less phone time
+Every statistic is shown to motivate **less** screen time, never to make the user feel bad.
+- **Always compare to yesterday and last week**, and celebrate every decrease: *"23 minutes less than yesterday 🎉"*.
+- **Gentle weekly goal:** by default, 10% less ghost-scroll time than last week. Scrolly cheers progress during the week.
+- **Time given back to life:** the main number on the home screen is *time reclaimed* (from breaks and from scrolling less than last week), not time wasted.
+- **Turn minutes into real things:** "This week you won back 2 h 40 min — that's a 13 km walk or 80 pages of a book."
+- **Show the health side positively:** "Your neck carried 6 kg less load-hours than last week", "3 more eye breaks than yesterday".
+- **When numbers go up:** one calm line, no red alarms: *"A bit more than usual this week. Small steps — try one break tomorrow."*
+- **No leaderboards that shame.** Comparisons are only against your own past.
 
 ---
 
@@ -427,5 +442,8 @@ Everything in §3 "In version 1".
 
 - **Default limits:** 30 min for Adult style, 20 min for Kids style. Switching style changes the default unless the user has set their own limit. *(decided 18 Nov 2026)*
 
+- **Core rule:** no unnecessary screen time or scrolling beyond 30 min – 1 h at a time; statistics are framed to encourage less phone use. *(decided 18 Nov 2026)*
+- **Streaks:** a day counts only if no session went past the limit (+5 min grace after the first pop-up). *(decided 18 Nov 2026)*
+
 ## 18. Open questions
-1. Should streak rules be stricter or more relaxed?
+None at the moment.
