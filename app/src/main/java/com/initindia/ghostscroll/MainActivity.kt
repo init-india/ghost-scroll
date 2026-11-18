@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        android.util.Log.d("GhostScroll", "activity resumed")
         if (Permissions.allGranted(this)) GhostScrollService.start(this)
         refresh++
     }
@@ -174,6 +175,10 @@ fun PermissionScreen(usageOk: Boolean, overlayOk: Boolean) {
 fun StatusCard(refreshKey: Int) {
     val ctx = LocalContext.current
     val alive = Live.running && System.currentTimeMillis() - Live.lastTick < 10_000
+    android.util.Log.d(
+        "GhostScroll",
+        "ui refresh key=$refreshKey running=${Live.running} lastTickAgo=${System.currentTimeMillis() - Live.lastTick} watchedToday=${Stats.watchedMs(ctx, 0)}"
+    )
     val prefs = Prefs(ctx)
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
