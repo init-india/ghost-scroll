@@ -6,6 +6,9 @@ on:
     paths-ignore: ["docs/**", "README.md"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -46,3 +49,18 @@ jobs:
         with:
           name: e2e-out
           path: e2e-out
+
+      - name: Zip results
+        if: always()
+        run: cd e2e-out && zip -q -r ../e2e-results.zip .
+
+      - name: Publish results
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: e2e-latest
+          name: Emulator test results (latest)
+          prerelease: true
+          make_latest: false
+          body: Screenshots and logs from the latest emulator test (commit ${{ github.sha }}).
+          files: e2e-results.zip
