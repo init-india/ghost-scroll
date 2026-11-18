@@ -7,7 +7,7 @@ Every message has a fixed **ID** (e.g. `real_03`). Translations use the same IDs
 
 Placeholders: `{minutes}` session minutes · `{videos}` estimated shorts · `{neck_kg}` estimated neck load · `{streak}` streak days · `{reclaimed}` time reclaimed. Translators must keep placeholders and emojis unchanged.
 
-Tags: **S2** gentle (stage 2) · **S3** invitation (stage 3) · **S4** strong & caring (stage 4) · **K** kids-friendly
+Tags: **S2** gentle (L – 1.5 L, e.g. 30–45 min) · **S3** invitation (1.5 L – 2L, e.g. 45–60 min) · **S4** strong & caring (after 2L, e.g. after 60 min) · **K** kids-friendly
 
 ---
 
@@ -98,7 +98,7 @@ Tags: **S2** gentle (stage 2) · **S3** invitation (stage 3) · **S4** strong & 
 - `try_09` Sit quietly for one minute and listen.
 - `try_10` Help someone at home with something small.
 
-## 11. Welcome back & rewards
+## 11. Welcome back & rewards (shown inside the Ghost Scroll app and statistics only — Scrolly stays silent on screen after a break)
 - `welcome_01` Welcome back! Fresh start ✨ You took a real break. *(K)*
 - `welcome_02` You did it! The ghost is gone. 👻➡️💨 *(K)*
 - `welcome_03` That's a {streak}-day streak 🌱 Keep growing!

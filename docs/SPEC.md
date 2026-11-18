@@ -41,10 +41,10 @@ Not guilt. Not fear. A gentle wake-up and a reason to look up.
 ### In version 1
 - Watching a built-in list of short-video, social, dating apps and all games
 - Adjustable time limit (global and per app)
-- Gradual orange → red screen tint
+- Nothing in the first 30 min (20 for kids); then a gradual orange → red screen tint and a message every 5 min
 - "Scrolly" the friendly ghost animation
 - Encouraging pop-ups with a large rotating message pool
-- "Take a break" flow, break timer and welcome-back reward
+- "Take a break" flow and automatic timer reset after a real break (5 min / 10 min)
 - 20-20-20 eye reminders
 - Statistics with eye / ear / neck estimates
 - Streaks
@@ -116,40 +116,53 @@ Smart detection is an opt-in v2 feature (§15).
 
 - A **ghost-scroll session** counts time only while **a watched app is in the foreground and the screen is on**.
 - Time across all watched apps **adds up** into one session (Instagram → YouTube → Instagram is one session).
-- **Short switches don't reset the session.** If the user leaves watched apps for **less than 10 minutes**, the session continues when they return.
-- **A real break resets it.** If the user stays away from all watched apps for **10 minutes or more** (screen off or using other apps), the session ends and the next one starts fresh at zero.
-- **Per-app limits:** the session stage is driven by the strictest limit among apps used in the session, measured against total session time.
+- **Per-app limits:** the session is measured against the strictest limit among apps used in the session.
 - **"Useful" pause:** after "I'm watching something useful", time is not counted until the session ends.
-- **Snooze:** "5 more minutes" delays the next pop-up by 5 minutes (max 2 snoozes per session). Tint keeps progressing.
+
+### When the timer resets (a real break)
+The session ends and the timer goes back to zero when the user stays away from all watched apps (screen off or using other apps) for:
+
+| When the user stops | Break needed to reset | What Scrolly does |
+|---|---|---|
+| Before the limit (0 – L) | **5 min** | Nothing; the user was never bothered |
+| Orange phase (L – 2L, e.g. 30–60 min) | **5 min** | Stays silent; next session starts fresh at zero |
+| Red phase (after 2L, e.g. after 60 min) | **10 min** | Stays silent; next session starts fresh at zero |
+
+- If the user comes back **before** the break time is over, the session simply continues where it was (same tint, same message rhythm).
+- After a reset, Scrolly says nothing at all until the limit is reached again. Only the statistics record the break (and the next time the user opens Ghost Scroll itself, a small "Nice break ✨" is shown there).
 
 ---
 
-## 7. The stages
+## 7. The timeline
 
-All stage times are relative to the user's **limit L** (default **30 min for Adult style, 20 min for Kids style**, adjustable 10–120 min in 5-min steps). Defaults shown for L = 30; with Kids style (L = 20) the stages start at ~13, 20, 30 and 40 min.
+All times are relative to the user's **limit L** (default **30 min for Adult style, 20 min for Kids style**, adjustable 10–120 min in 5-min steps). Example below for an adult, L = 30, who opens Facebook:
 
-| Stage | Starts at | Default | Screen tint | Ghost | Pop-up |
-|---|---|---|---|---|---|
-| 0 · Calm | 0 | 0 min | none | hidden | — |
-| 1 · Peek | ⅔ L | 20 min | none | peeks shyly from a corner for ~3 s, hides | — |
-| 2 · Warm | L | 30 min | orange fades in over 5 min to 15% | floats slowly along the edge, yawns "Still here? 👀" | **First pop-up** (gentle) |
-| 3 · Hot | 1.5 L | 45 min | shifts orange → red, up to 30% | drifts across the screen, looking tired | Pop-up (invitation) every 10 min |
-| 4 · Red | 2 L | 60 min | see-through red, 45–55% | sits in the centre holding the message | Pop-up (strong, caring) every 10 min |
+| Time | Screen | Scrolly | Messages |
+|---|---|---|---|
+| **0 – 30 min** | normal | hidden | **nothing — Ghost Scroll does not bother the user at all** |
+| **30 min** | soft orange starts fading in | floats in | **First pop-up card** (gentle) |
+| **30 – 60 min** | slowly shifts orange → red, minute by minute | sneak-peeks between messages | **A message every 5 min** (35, 40, 45, 50, 55) |
+| **60 min** | reaches light see-through red | floats in | Pop-up card |
+| **After 60 min** | stays light red | keeps sneak-peeking | **A message every 5 min, for as long as the user keeps scrolling** |
+
+With Kids style (L = 20) the same pattern runs at 20 min (orange starts) and 40 min (red).
 
 ### Tint rules
-- Colour moves smoothly (animated over ~60 s per step) — never a sudden flash.
-- **Maximum combined opacity of all Ghost Scroll overlays is 0.55**, well below Android 12's 0.8 limit for pass-through overlays, so the user's taps always work.
-- Tint is removed instantly when the user leaves the watched app, and restored (at the current stage) when they come back.
-- Option in settings: **Grayscale-style tint** (a desaturating grey instead of red) for users who prefer it. *(Implementation note: a true grayscale filter needs system-level access; v1 approximates it with a neutral grey tint.)*
+- **0 – L:** no tint.
+- **L → 2L:** colour moves smoothly from soft orange (~10% opacity) to light red (~35%), updating every minute so the change is gradual, never a sudden flash.
+- **After 2L:** stays light red at **~35–40% opacity**. It is a clear signal, but the screen stays fully readable and every tap, swipe and scroll works normally.
+- **Hard cap:** total opacity of all Ghost Scroll layers together is never above **0.55** (well under Android 12's 0.8 limit for pass-through overlays), so the app underneath is never disturbed.
+- Tint disappears instantly when the user leaves the watched app, and comes back at the current colour when they return (unless the timer has reset).
+- Option in settings: **Grey tint** instead of orange/red.
 
-### 20-20-20 eye reminder
-Independent of stages: every 20 minutes of continuous watched-app use, Scrolly briefly holds up a sign: *"Look at something 6 m away for 20 seconds 👀"* with a 20-second countdown ring. Dismisses itself. Can be turned off.
+### Eye reminders
+Eye-care lines (look far away, blink) are part of the 5-minute message rotation after the limit. A separate 20-20-20 reminder **before** the limit is available as an optional setting, **off by default**, so the first 30 minutes stay undisturbed.
 
 ---
 
 ## 8. Scrolly — the friendly ghost
 
-Scrolly is our own original character and the face of the app.
+Scrolly is our own original character and the face of the app. Scrolly is the one who delivers every message.
 
 ### Look
 - Round, soft, slightly see-through white body, like a sleepy marshmallow.
@@ -159,75 +172,91 @@ Scrolly is our own original character and the face of the app.
 - **Adult style:** slightly more mysterious and calm, still never scary.
 
 ### Story
-> The longer you scroll, the bigger and more visible the scroll ghost becomes. Put the phone down — and it fades away.
+> The longer you scroll, the more Scrolly shows up. Put the phone down — and Scrolly quietly goes away.
+
+### How Scrolly appears (decided)
+
+Every 5 minutes after the limit there is a **message moment**. Scrolly delivers it in one of two ways, so it stays noticeable without becoming annoying:
+
+| Type | When | What happens | Touch |
+|---|---|---|---|
+| **Pop-up card** | At L, then every 15 min (30, 45, 60, 75 … min) | Scrolly floats in and sits on a card with the message, a live fact and buttons (§9) | Card has buttons; outside the card, taps pass through |
+| **Scrolly banner** | The other 5-min moments (35, 40, 50, 55, 65, 70 … min) | Scrolly floats across the top or bottom of the screen holding a small banner with one message, then floats away after ~8 s | Not touchable; never blocks anything |
+| **Sneak-peek** | Once between message moments, at a random time | Scrolly peeks out from a random edge for ~3 s, looks at the user, and hides. No text | Not touchable |
+
+So between 30 and 60 min an adult sees: card (30) → peek → banner (35) → peek → banner (40) → peek → card (45) → peek → banner (50) → peek → banner (55) → peek → card (60) → … and the same rhythm continues after 60 min.
+
+### Scrolly grows with time
+- **L → 1.5 L:** small, curious, playful.
+- **1.5 L → 2L:** a little bigger, looking sleepy and tired.
+- **After 2L:** biggest (still under ~20% of the screen), holding up its sign with a "please?" face.
 
 ### Animations (Lottie, each < 100 KB)
 
-| Name | When | Duration |
+| Name | Used for | Duration |
 |---|---|---|
-| `scrolly_peek` | Stage 1 | 3 s |
-| `scrolly_float_edge` | Stage 2 | 6 s |
-| `scrolly_drift_tired` | Stage 3 | 8 s |
-| `scrolly_sit_hold_sign` | Stage 4 + pop-up | loops while pop-up is open |
-| `scrolly_eye_sign` | 20-20-20 reminder | 20 s |
-| `scrolly_wave_goodbye` | User taps "Take a break" | 2 s, then fades out |
-| `scrolly_celebrate` | Welcome back after a real break, streaks | 3 s |
+| `scrolly_peek` | Sneak-peek | 3 s |
+| `scrolly_banner_fly` | Banner messages | ~8 s |
+| `scrolly_sit_card` | Pop-up card | loops while card is open |
+| `scrolly_tired` | Variants after 1.5 L | — |
+| `scrolly_wave_goodbye` | User taps "I'll take a break" | 2 s, then fades out |
+| `scrolly_celebrate` | Streak milestones (inside the Ghost Scroll app) | 3 s |
 
 ### Rules
-- Scrolly appears **at most once every 5 minutes** outside of pop-ups, so it stays noticeable but never annoying.
-- Scrolly never covers more than ~20% of the screen outside pop-ups.
-- Scrolly's overlay is **not touchable** — taps pass through.
+- **Never before the limit.** Scrolly does not appear at all in the first L minutes.
+- Scrolly never covers more than ~20% of the screen outside pop-up cards.
+- Banner and peek layers are **not touchable** — taps pass through.
+- After a break resets the timer, Scrolly stays silent.
 
 ---
 
-## 9. The pop-up
+## 9. The pop-up card
 
 ### Purpose
 Help the user *feel* "that's enough" and choose real life — kindly.
 
 ### Layout (top to bottom)
-1. **Scrolly** (animated, holding a sign)
+1. **Scrolly** (animated, sitting on the card)
 2. **Headline** — short, warm (e.g. "Hey, it's been 45 minutes 🌤️")
 3. **Message** — one line from the message pool (`docs/messages.md`)
 4. **Live fact** — e.g. "≈ 180 short videos · neck carrying ~27 kg"
 5. **A small invitation** (optional) — e.g. "Try: step outside and find three different colours in nature."
 6. **Buttons**
    - **Primary (large, green): "I'll take a break 🌳"**
-   - Secondary (text): "5 more minutes" (hidden after 2 snoozes)
-   - Tertiary (small text): "I'm watching something useful"
+   - Secondary (text): "Keep watching" — just closes the card; the 5-minute rhythm continues
+   - Tertiary (small text): "I'm watching something useful" — pauses the timer for this session
 
 ### Tone guide for every message
 - Speak like a caring friend, not a teacher or a warning sign.
 - Point **towards** something real and good: sky, trees, people, sleep, a book, silence, movement.
 - Remind that **real life is not the highlight reel** — what short videos show is edited; what is outside the window is real.
-- Short. Max ~15 words for the main line.
+- Short. Max ~15 words for the main line (banners: max ~10 words).
 - Never insult, never threaten, never use fear about illness.
 - Kids style: simpler words, playful, more emojis.
 
 ### Message selection
-- Pool grouped by category and stage (see `docs/messages.md`).
+- Pool grouped by category and stage (see `docs/messages.md`): gentle lines first, stronger "that's enough" lines after 2L.
 - Never repeat the same message within the last 20 shown.
 - Time-of-day aware (late night / morning).
 - Game-specific messages when the current app is a game.
 - `{minutes}`, `{videos}`, `{neck_kg}` placeholders filled with live values.
+- Shown in the user's chosen **pop-up language** (§11.1).
 
-### Pop-up behaviour
+### Card behaviour
 - Appears with a soft fade + Scrolly floating in. Never a sudden flash.
-- The pop-up is the only overlay that takes touches, and **only on its own card area**. Taps outside the card pass through to the app. Back button / swipe dismisses it (counts as "5 more minutes" if snoozes remain, else just closes).
+- The card is the only touchable Ghost Scroll layer, and **only on its own area**. Taps outside the card pass through to the app. Back button / swipe closes it (same as "Keep watching").
+- If the user ignores a card, it closes itself after 30 s.
 
 ---
 
 ## 10. "Take a break" flow
 
-1. User taps **"I'll take a break 🌳"**.
+1. User taps **"I'll take a break 🌳"** (or simply puts the phone down).
 2. Scrolly plays `scrolly_wave_goodbye`: *"See you outside! 🌳"*
-3. Tint fades away. Ghost Scroll sends the user to the **home screen** (allowed: apps holding the overlay permission are exempt from background activity-start limits).
-4. A small **break card** opens inside Ghost Scroll (only if the user opens our app) with a 10-minute timer and one suggested activity (walk, stretch, water, look at the sky, call someone, read 5 pages).
-5. If the user stays away from watched apps for **10+ minutes**:
-   - Session resets to zero.
-   - Next time they open a watched app, Scrolly plays `scrolly_celebrate`: *"Welcome back! Fresh start ✨ You took a real break."*
-   - Break counts towards the streak and "time reclaimed".
-6. If they return early, a gentle line: *"Back already? The sky's still there 🙂"* and the session continues from where it was.
+3. Tint fades away and Ghost Scroll sends the user to the **home screen** (allowed: apps holding the overlay permission are exempt from background activity-start limits).
+4. If the user stays away from watched apps for the break time (**5 min** in the orange phase, **10 min** in the red phase — §6), the timer resets to zero and Scrolly stays silent until the limit is reached again.
+5. The break counts towards "time reclaimed" in the statistics.
+6. If the user comes back early, the session continues where it was, with the same tint and the same 5-minute message rhythm.
 
 ---
 
@@ -243,7 +272,7 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 | Show English too | off | on / off — adds the English line under the pop-up message |
 | Scrolly animations | on | on / off (tint & pop-ups only) |
 | Tint colour | Orange → Red | Orange → Red / Grey |
-| 20-20-20 eye reminder | on | on / off |
+| 20-20-20 eye reminder before the limit | off | on / off |
 | Ear-care reminder | on | on / off |
 | Quiet hours | off | time range with no pop-ups (tint only) |
 | Night mode messages | on | on / off |
@@ -399,7 +428,7 @@ Every statistic is shown to motivate **less** screen time, never to make the use
 GhostScrollService      – foreground service, owns the session clock
 ForegroundAppTracker    – reads UsageStats events, emits current package
 AppClassifier           – watched / useful / educational decision
-SessionEngine           – counts time, grace periods, stages, snoozes
+SessionEngine           – counts time, break resets (5 / 10 min), tint level, 5-min message rhythm
 OverlayController       – tint layer, Scrolly layer, pop-up window, opacity cap
 MessagePicker           – chooses message by stage, style, time, app type, history
 AudioSampler            – headphone + volume sampling
@@ -444,6 +473,9 @@ Everything in §3 "In version 1".
 
 - **Core rule:** no unnecessary screen time or scrolling beyond 30 min – 1 h at a time; statistics are framed to encourage less phone use. *(decided 18 Nov 2026)*
 - **Streaks:** a day counts only if no session went past the limit (+5 min grace after the first pop-up). *(decided 18 Nov 2026)*
+- **Timeline:** nothing for the first L minutes; from L to 2L the tint moves orange → red and a message appears every 5 min; after 2L the screen stays light red (never interfering) and messages continue every 5 min. *(decided 18 Nov 2026)*
+- **Timer reset:** a 5-min break resets the timer before/during the orange phase; a 10-min break is needed after 2L. Scrolly stays silent after a reset. *(decided 18 Nov 2026)*
+- **Scrolly's role:** pop-up cards every 15 min, Scrolly banners at the other 5-min moments, and short sneak-peeks in between. *(decided 18 Nov 2026)*
 
 ## 18. Open questions
 None at the moment.
