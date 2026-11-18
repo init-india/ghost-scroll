@@ -47,6 +47,13 @@ adb shell am start -W -n $PKG/.MainActivity
 sleep 5
 adb exec-out screencap -p > "$OUT/00-app.png"
 
+# let the emulator settle and close any "app isn't responding" dialogs
+sleep 15
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+
 # open the "watched" app
 adb shell am start -W -a android.intent.action.SHOW_ALARMS
 START=$(date +%s)
@@ -55,6 +62,7 @@ while true; do
   EL=$((NOW - START))
   [ "$EL" -gt 75 ] && break
   adb exec-out screencap -p > "$OUT/watched-$(printf '%03d' "$EL")s-$(date +%N | cut -c1-2).png"
+  [ $((EL % 10)) -eq 0 ] && adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
   sleep 0.3
 done
 
