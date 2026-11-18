@@ -23,13 +23,17 @@ adb shell appops set $PKG GET_USAGE_STATS allow
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell appops get $PKG > "$OUT/appops.txt"
 
-# Demo mode on, and treat the Settings app as a watched app for the test.
+# Demo mode on, and treat the Clock app as a watched app for the test.
+# (Not Settings: Android hides all overlays on top of Settings for security.)
 cat > /tmp/settings.xml <<'XML'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
     <boolean name="demo_mode" value="true" />
     <set name="force_watched">
-        <string>com.android.settings</string>
+        <string>com.google.android.deskclock</string>
+        <string>com.android.deskclock</string>
+        <string>com.google.android.contacts</string>
+        <string>com.android.contacts</string>
     </set>
 </map>
 XML
@@ -44,14 +48,14 @@ sleep 5
 adb exec-out screencap -p > "$OUT/00-app.png"
 
 # open the "watched" app
-adb shell am start -W -a android.settings.SETTINGS
+adb shell am start -W -a android.intent.action.SHOW_ALARMS
 START=$(date +%s)
 while true; do
   NOW=$(date +%s)
   EL=$((NOW - START))
   [ "$EL" -gt 75 ] && break
   adb exec-out screencap -p > "$OUT/watched-$(printf '%03d' "$EL")s-$(date +%N | cut -c1-2).png"
-  sleep 1
+  sleep 0.3
 done
 
 adb shell dumpsys activity services $PKG > "$OUT/services.txt"
@@ -61,7 +65,7 @@ adb shell dumpsys window windows > "$OUT/windows.txt"
 adb shell input keyevent KEYCODE_HOME
 sleep 3
 adb exec-out screencap -p > "$OUT/80-home.png"
-adb shell am start -W -a android.settings.SETTINGS
+adb shell am start -W -a android.intent.action.SHOW_ALARMS
 sleep 4
 adb exec-out screencap -p > "$OUT/81-back-in-watched.png"
 
