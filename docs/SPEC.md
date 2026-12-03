@@ -24,6 +24,8 @@ Not guilt. Not fear. A gentle wake-up and a reason to look up.
 
 ## 2. Design principles
 
+> **The core rule:** nobody should look at a screen or scroll unnecessarily for more than **30 minutes to 1 hour** at a time. After that, Ghost Scroll helps them think beyond the phone and do something real and productive. Every feature below serves this rule.
+
 1. **Never block, never break.** The watched apps always keep working. No freezing, no slowing down, no locking. Every overlay lets touches pass through.
 2. **Encourage, don't shame.** Every message invites the user towards something good (nature, people, rest, a book) rather than scolding them.
 3. **Kid-safe.** Nothing scary, no jump-scares, no harsh language. A child should like the ghost, not fear it.
@@ -39,14 +41,15 @@ Not guilt. Not fear. A gentle wake-up and a reason to look up.
 ### In version 1
 - Watching a built-in list of short-video, social, dating apps and all games
 - Adjustable time limit (global and per app)
-- Gradual orange → red screen tint
-- "Boo" the friendly ghost animation
+- Nothing in the first 30 min (20 for kids); then a gradual orange → red screen tint and a message every 5 min
+- "Scrolly" the friendly ghost animation
 - Encouraging pop-ups with a large rotating message pool
-- "Take a break" flow, break timer and welcome-back reward
+- "Take a break" flow and automatic timer reset after a real break (5 min / 10 min)
 - 20-20-20 eye reminders
 - Statistics with eye / ear / neck estimates
 - Streaks
 - Kids and Adult styles
+- 34 languages; separate choice of app language and pop-up language
 
 ### Not in version 1 (see §15 Roadmap)
 - Slowing, freezing or blocking anything — **permanently out of scope**
@@ -113,118 +116,124 @@ Smart detection is an opt-in v2 feature (§15).
 
 - A **ghost-scroll session** counts time only while **a watched app is in the foreground and the screen is on**.
 - Time across all watched apps **adds up** into one session (Instagram → YouTube → Instagram is one session).
-- **Short switches don't reset the session.** If the user leaves watched apps for **less than 10 minutes**, the session continues when they return.
-- **A real break resets it.** If the user stays away from all watched apps for **10 minutes or more** (screen off or using other apps), the session ends and the next one starts fresh at zero.
-- **Per-app limits:** the session stage is driven by the strictest limit among apps used in the session, measured against total session time.
+- **Per-app limits:** the session is measured against the strictest limit among apps used in the session.
 - **"Useful" pause:** after "I'm watching something useful", time is not counted until the session ends.
-- **Snooze:** "5 more minutes" delays the next pop-up by 5 minutes (max 2 snoozes per session). Tint keeps progressing.
+
+### When the timer resets (a real break)
+The session ends and the timer goes back to zero when the user stays away from all watched apps (screen off or using other apps) for:
+
+| When the user stops | Break needed to reset | What Scrolly does |
+|---|---|---|
+| Before the limit (0 – L) | **5 min** | Nothing; the user was never bothered |
+| Orange phase (L – 2L, e.g. 30–60 min) | **5 min** | Stays silent; next session starts fresh at zero |
+| Red phase (after 2L, e.g. after 60 min) | **10 min** | Stays silent; next session starts fresh at zero |
+
+- If the user comes back **before** the break time is over, the session simply continues where it was (same tint, same message rhythm).
+- After a reset, Scrolly says nothing at all until the limit is reached again. Only the statistics record the break (and the next time the user opens Ghost Scroll itself, a small "Nice break ✨" is shown there).
 
 ---
 
-## 7. The stages
+## 7. The timeline
 
-All stage times are relative to the user's **limit L** (default **30 min**, adjustable 10–120 min in 5-min steps). Defaults shown for L = 30.
+All times are relative to the user's **limit L** (default **30 min for Adult style, 20 min for Kids style**, adjustable 10–120 min in 5-min steps). Example below for an adult, L = 30, who opens Facebook:
 
-| Stage | Starts at | Default | Screen tint | Ghost | Pop-up |
-|---|---|---|---|---|---|
-| 0 · Calm | 0 | 0 min | none | hidden | — |
-| 1 · Peek | ⅔ L | 20 min | none | peeks shyly from a corner for ~3 s, hides | — |
-| 2 · Warm | L | 30 min | orange fades in over 5 min to 15% | floats slowly along the edge, yawns "Still here? 👀" | **First pop-up** (gentle) |
-| 3 · Hot | 1.5 L | 45 min | shifts orange → red, up to 30% | drifts across the screen, looking tired | Pop-up (invitation) every 10 min |
-| 4 · Red | 2 L | 60 min | see-through red, 45–55% | sits in the centre holding the message | Pop-up (strong, caring) every 10 min |
+| Time | Screen | Scrolly | Messages |
+|---|---|---|---|
+| **0 – 30 min** | normal | hidden | **nothing — Ghost Scroll does not bother the user at all** |
+| **30 min** | very light orange appears | first flight across the screen | short message in his trail |
+| **30 – 60 min** | stays **light orange**, getting slowly a little denser minute by minute | flies across every 5 min (35, 40, 45, 50, 55), ~2 s each | **a short see-through message in his trail each time** |
+| **60 min** | orange changes to **light red** | flies across | short message in his trail |
+| **After 60 min** | light red, getting slowly a little denser, then holds | keeps flying across every 5 min | **for as long as the user keeps scrolling** |
+
+At every stage the tint is light enough that Facebook (or any watched app) can be used normally: text stays readable, photos stay recognisable, and every tap, swipe and scroll works.
+
+With Kids style (L = 20) the same pattern runs: light orange from 20 min, light red from 40 min.
 
 ### Tint rules
-- Colour moves smoothly (animated over ~60 s per step) — never a sudden flash.
-- **Maximum combined opacity of all Ghost Scroll overlays is 0.55**, well below Android 12's 0.8 limit for pass-through overlays, so the user's taps always work.
-- Tint is removed instantly when the user leaves the watched app, and restored (at the current stage) when they come back.
-- Option in settings: **Grayscale-style tint** (a desaturating grey instead of red) for users who prefer it. *(Implementation note: a true grayscale filter needs system-level access; v1 approximates it with a neutral grey tint.)*
+- **0 – L:** no tint.
+- **L → 2L (orange phase):** light orange only. Opacity rises slowly from **1% to 10%**, updated every minute so the change is gradual, never a sudden flash. No red in this phase.
+- **At 2L:** the colour changes from orange to **light red**, starting again at **1%**, blended over about a minute.
+- **2L → 3L (red phase):** light red rises slowly from **1% to 10%**, then holds at 10% for as long as scrolling continues.
+- **Never in the way:** the tint is a gentle colour wash, not a cover. Text stays readable and every tap, swipe and scroll works normally.
+- **Hard cap:** the tint itself never goes above **10%** opacity. Total of all Ghost Scroll layers stays far under Android 12's 0.8 limit for pass-through overlays.
+- Tint disappears instantly when the user leaves the watched app, and comes back at the current colour when they return (unless the timer has reset).
+- Option in settings: **Grey tint** instead of orange/red.
 
-### 20-20-20 eye reminder
-Independent of stages: every 20 minutes of continuous watched-app use, Boo briefly holds up a sign: *"Look at something 6 m away for 20 seconds 👀"* with a 20-second countdown ring. Dismisses itself. Can be turned off.
+### Eye reminders
+Eye-care lines (look far away, blink) are part of the 5-minute message rotation after the limit. A separate 20-20-20 reminder **before** the limit is available as an optional setting, **off by default**, so the first 30 minutes stay undisturbed.
 
 ---
 
-## 8. Boo — the friendly ghost
+## 7a. The app's own look
 
-Boo is our own original character and the face of the app.
+Ghost Scroll's own screens (onboarding, settings, statistics, language picker, the catch bubble) have **no custom background colours**. Everything follows the **phone's system defaults**:
+- System light / dark theme, switching automatically with the phone.
+- System default background, text colours and fonts (Material 3 defaults; Material You dynamic colours on Android 12+ so buttons and switches take the phone's own accent colour).
+- The only colours Ghost Scroll adds on purpose are the **orange / red tint** over watched apps and **Scrolly** himself.
+
+---
+
+## 8. Scrolly — the flying ghost
+
+Scrolly is our own original character and the face of the app. He is how the user *notices* that they are ghost scrolling — quickly, without covering the app.
 
 ### Look
-- Round, soft, slightly see-through white body, like a sleepy marshmallow.
-- Big friendly eyes, small smile, tiny wavy tail.
-- No teeth, no dark faces, no glowing red eyes, no sudden appearances.
-- **Kids style:** rounder, brighter, extra cute, simple words.
-- **Adult style:** slightly more mysterious and calm, still never scary.
+- A real ghost: a flowing hooded cloak with a tattered hem and a long sweeping tail, a dark face inside the hood with two round glowing eyes and a small smile. Spooky-cute, never scary (no blood, no skulls, no jump-scares).
+- He rides a **scythe** like a flying broom, holding the handle.
+- His tail has a **fire exhaust**: little orange-yellow flames and sparks.
+- A **red cloth on his shoulder** shows how long the user has been scrolling: **"SCROLLING 1h 05m"**.
+- **Colour option:** White cloak (default) or Black cloak (Settings).
 
-### Story
-> The longer you scroll, the bigger and more visible the scroll ghost becomes. Put the phone down — and it fades away.
+### How he appears (decided 18 Nov 2026)
+- **Never before the limit.**
+- **Every 5 minutes after the limit** (30, 35, 40 … min for adults; 20, 25, 30 … for kids), Scrolly **flies once across the screen**, from a random point on one side to a random point on the other, with a gentle wave in his path.
+- Each flight lasts only **about 2 seconds**.
+- His fire exhaust leaves a **see-through message** written in the smoke trail behind him, which fades away within ~2.5 seconds. Messages are very short: *"You're ghost scrolling 👻"*, *"Stop the ghost scrolling"*, *"Take a break"*, *"Give your health priority"* (full list: `docs/messages.md` §13).
+- No pop-up cards, no banners, nothing that stays on screen or covers the app.
+- The orange/red tint (§7) is unchanged.
 
-### Animations (Lottie, each < 100 KB)
+### Catch Scrolly = "I'm watching something useful"
+If the user is really watching something useful, they **tap Scrolly while he flies**.
+1. Scrolly stops, smiles: *"You caught me! 👻 Are you watching something useful?"* in a small, slightly see-through bubble (about a third of the screen width, not half the screen).
+2. **"Yes, keep watching"** → the timer pauses for this session, the tint goes away, and Scrolly flies off with *"Enjoy! I'll stay quiet 🙂"*.
+3. **"No, take a break 🌳"** → Ghost Scroll takes the user to the home screen (§10).
+4. No answer in 8 seconds → the bubble closes and nothing changes.
 
-| Name | When | Duration |
-|---|---|---|
-| `boo_peek` | Stage 1 | 3 s |
-| `boo_float_edge` | Stage 2 | 6 s |
-| `boo_drift_tired` | Stage 3 | 8 s |
-| `boo_sit_hold_sign` | Stage 4 + pop-up | loops while pop-up is open |
-| `boo_eye_sign` | 20-20-20 reminder | 20 s |
-| `boo_wave_goodbye` | User taps "Take a break" | 2 s, then fades out |
-| `boo_celebrate` | Welcome back after a real break, streaks | 3 s |
+For kids this also works as a little game: catching the ghost.
 
 ### Rules
-- Boo appears **at most once every 5 minutes** outside of pop-ups, so it stays noticeable but never annoying.
-- Boo never covers more than ~20% of the screen outside pop-ups.
-- Boo's overlay is **not touchable** — taps pass through.
+- The trail and message layer is **not touchable**: taps always reach the app underneath.
+- Only Scrolly himself (about 200 × 125 dp) can be tapped, and only during his 2-second flight.
+- After a break resets the timer, Scrolly stays away until the limit is reached again.
+- Scrolly is drawn in code (no image files), so he is sharp on every screen and costs almost no battery.
 
 ---
 
-## 9. The pop-up
-
-### Purpose
-Help the user *feel* "that's enough" and choose real life — kindly.
-
-### Layout (top to bottom)
-1. **Boo** (animated, holding a sign)
-2. **Headline** — short, warm (e.g. "Hey, it's been 45 minutes 🌤️")
-3. **Message** — one line from the message pool (`docs/messages.md`)
-4. **Live fact** — e.g. "≈ 180 short videos · neck carrying ~27 kg"
-5. **A small invitation** (optional) — e.g. "Try: step outside and find three different colours in nature."
-6. **Buttons**
-   - **Primary (large, green): "I'll take a break 🌳"**
-   - Secondary (text): "5 more minutes" (hidden after 2 snoozes)
-   - Tertiary (small text): "I'm watching something useful"
+## 9. Messages
 
 ### Tone guide for every message
 - Speak like a caring friend, not a teacher or a warning sign.
 - Point **towards** something real and good: sky, trees, people, sleep, a book, silence, movement.
-- Remind that **real life is not the highlight reel** — what short videos show is edited; what is outside the window is real.
-- Short. Max ~15 words for the main line.
+- **Flight messages are very short** (max ~5 words) so they can be read in 2 seconds.
 - Never insult, never threaten, never use fear about illness.
-- Kids style: simpler words, playful, more emojis.
+- Kids style: simpler words, playful.
 
 ### Message selection
-- Pool grouped by category and stage (see `docs/messages.md`).
-- Never repeat the same message within the last 20 shown.
-- Time-of-day aware (late night / morning).
-- Game-specific messages when the current app is a game.
-- `{minutes}`, `{videos}`, `{neck_kg}` placeholders filled with live values.
-
-### Pop-up behaviour
-- Appears with a soft fade + Boo floating in. Never a sudden flash.
-- The pop-up is the only overlay that takes touches, and **only on its own card area**. Taps outside the card pass through to the app. Back button / swipe dismisses it (counts as "5 more minutes" if snoozes remain, else just closes).
+- Flight messages come from `docs/messages.md` §13, chosen by stage: gentle (L – 1.5 L), firmer (1.5 L – 2L), strongest after 2L.
+- Kids style only uses lines tagged for kids.
+- The same message is not repeated within the last 6 flights.
+- Shown in the user's chosen **pop-up language** (§11.1).
+- The longer messages in `docs/messages.md` §1–§12 are kept for the statistics screens and future features.
 
 ---
 
 ## 10. "Take a break" flow
 
-1. User taps **"I'll take a break 🌳"**.
-2. Boo plays `boo_wave_goodbye`: *"See you outside! 🌳"*
-3. Tint fades away. Ghost Scroll sends the user to the **home screen** (allowed: apps holding the overlay permission are exempt from background activity-start limits).
-4. A small **break card** opens inside Ghost Scroll (only if the user opens our app) with a 10-minute timer and one suggested activity (walk, stretch, water, look at the sky, call someone, read 5 pages).
-5. If the user stays away from watched apps for **10+ minutes**:
-   - Session resets to zero.
-   - Next time they open a watched app, Boo plays `boo_celebrate`: *"Welcome back! Fresh start ✨ You took a real break."*
-   - Break counts towards the streak and "time reclaimed".
-6. If they return early, a gentle line: *"Back already? The sky's still there 🙂"* and the session continues from where it was.
+1. User catches Scrolly and taps **"No, take a break 🌳"** (or simply puts the phone down).
+3. Tint fades away and Ghost Scroll sends the user to the **home screen** (allowed: apps holding the overlay permission are exempt from background activity-start limits).
+4. If the user stays away from watched apps for the break time (**5 min** in the orange phase, **10 min** in the red phase — §6), the timer resets to zero and Scrolly stays silent until the limit is reached again.
+5. The break counts towards "time reclaimed" in the statistics.
+6. If the user comes back early, the session continues where it was, with the same tint and the same 5-minute message rhythm.
 
 ---
 
@@ -232,12 +241,16 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 
 | Setting | Default | Options |
 |---|---|---|
-| Ghost-scroll limit (L) | 30 min | 10–120 min |
+| Ghost-scroll limit (L) | 30 min (Adult) · 20 min (Kids) | 10–120 min |
 | Per-app limits | off | per app or per group |
 | Style | Adult | Adult / Kids |
-| Boo animations | on | on / off (tint & pop-ups only) |
+| App language | phone's language (English if not supported) | any supported language (§11.1) |
+| Pop-up language | same as app | any supported language |
+| Show English too | off | on / off — adds the English line under the pop-up message |
+| Scrolly colour | White | White / Black |
+| Scrolly flights | on | on / off (tint only) |
 | Tint colour | Orange → Red | Orange → Red / Grey |
-| 20-20-20 eye reminder | on | on / off |
+| 20-20-20 eye reminder before the limit | off | on / off |
 | Ear-care reminder | on | on / off |
 | Quiet hours | off | time range with no pop-ups (tint only) |
 | Night mode messages | on | on / off |
@@ -245,12 +258,60 @@ Help the user *feel* "that's enough" and choose real life — kindly.
 | Statistics | — | open dashboard |
 | Reset all data | — | confirm |
 
+### 11.1 Languages
+
+The user chooses the language of the **whole app**, and can separately choose the language of **Scrolly's pop-up messages** (e.g. app in English, pop-ups in Tamil). Both can be changed at any time; the change applies instantly, no restart.
+
+During onboarding, the first screen is **"Choose your language"**, pre-selected to the phone's language when supported.
+
+#### Supported languages (v1)
+
+| Group | Languages | Script |
+|---|---|---|
+| Global | English | Latin |
+| | Spanish, Portuguese (Brazil), French, German, Italian, Turkish, Indonesian, Malay, Vietnamese, Filipino, Swahili | Latin |
+| | Russian, Ukrainian | Cyrillic |
+| | Arabic | Arabic (right-to-left) |
+| | Persian | Arabic (right-to-left) |
+| | Chinese (Simplified), Chinese (Traditional) | Han |
+| | Japanese | Kana + Kanji |
+| | Korean | Hangul |
+| | Thai | Thai |
+| Indian | Hindi, Marathi, Nepali | Devanagari |
+| | Bengali, Assamese | Bengali-Assamese |
+| | Tamil | Tamil |
+| | Telugu | Telugu |
+| | Kannada | Kannada |
+| | Malayalam | Malayalam |
+| | Gujarati | Gujarati |
+| | Punjabi | Gurmukhi |
+| | Odia | Odia |
+| | Urdu | Arabic / Nastaliq (right-to-left) |
+
+**34 languages, 16 scripts.** More can be added later without code changes (a new strings file + a new messages file).
+
+#### How it works
+- **App text:** standard Android `strings.xml` per language (`values-hi/`, `values-ta/`, …). The in-app picker uses Android's per-app language API (Android 13+) with an AppCompat fallback for older phones.
+- **Pop-up messages:** one file per language, `messages/<lang>.json`, keyed by the message IDs in `docs/messages.md` (e.g. `real_03`). Rotation history uses IDs, so switching language never repeats a message.
+- **Missing translation:** if a message ID has no translation yet, that message is skipped for that language (never shown half-translated); if a language has fewer than 30 messages ready, it is hidden from the picker.
+- **Placeholders** (`{minutes}`, `{neck_kg}`, …) are filled using the language's own number format and digits where customary (e.g. Arabic-Indic digits for Arabic).
+- **Right-to-left** (Arabic, Persian, Urdu): the catch bubble, statistics and settings mirror automatically.
+- **Fonts:** Android's built-in Noto fonts cover all listed scripts; no fonts are bundled, keeping the app small. Text sizes are checked so longer languages (e.g. Tamil, Malayalam, German) still fit Scrolly's trail and the catch bubble.
+- **Kids style** messages are translated in simpler, child-friendly wording, not word-for-word.
+- **Offline:** all languages ship inside the app (v1 has no internet access).
+
+#### Translation quality
+1. English (`docs/messages.md`) is the source text.
+2. Drafts are produced for each language, adapting the meaning and warmth rather than translating word-for-word (idioms like "Silence is golden" use a local equivalent).
+3. **Every language is reviewed by a native speaker before release.** Unreviewed languages stay hidden.
+4. A short "Suggest a better translation" link in Settings opens an email to the team (no internet permission needed — uses the phone's email app).
+
 ---
 
 ## 12. Statistics
 
 ### Screens
-- **Today:** total ghost-scroll time, sessions, longest session, breaks taken, current streak.
+- **Today:** time reclaimed (headline), total ghost-scroll time, change vs yesterday, sessions, longest session, breaks taken, current streak.
 - **This week:** bar chart per day, per app breakdown, change vs last week ("↓ 18%").
 - **By hour:** heat strip showing when ghost scrolling happens most (e.g. 11 pm – 1 am).
 - **Health estimates:** eyes, ears, neck (below).
@@ -293,8 +354,21 @@ Phone scrolling is assumed at 45–60°. Shown as "Your neck carried ~22–27 kg
 - 📞 a long call with someone you love
 
 ### Streaks
-- A **day counts** if total ghost-scroll time ≤ L × 2 *and* at least one break was taken when invited (or no pop-up was needed).
-- Shown as 🌱 → 🌿 → 🌳 as the streak grows.
+Simple rule, matching the core rule (§2): **a day counts if no ghost-scroll session went past the user's limit.**
+- Stopping when Scrolly first asks still counts: there is a 5-minute grace after the first pop-up to finish what you were doing.
+- Any session that goes beyond limit + 5 min means the day does not count.
+- Shown as 🌱 → 🌿 → 🌳 as the streak grows. Milestones at 3, 7, 14, 30 and 100 days with a Scrolly celebration.
+- A broken streak is never shamed: *"Tomorrow is a fresh start 🌱"*. The best streak is always remembered.
+
+### Stats that encourage less phone time
+Every statistic is shown to motivate **less** screen time, never to make the user feel bad.
+- **Always compare to yesterday and last week**, and celebrate every decrease: *"23 minutes less than yesterday 🎉"*.
+- **Gentle weekly goal:** by default, 10% less ghost-scroll time than last week. Scrolly cheers progress during the week.
+- **Time given back to life:** the main number on the home screen is *time reclaimed* (from breaks and from scrolling less than last week), not time wasted.
+- **Turn minutes into real things:** "This week you won back 2 h 40 min — that's a 13 km walk or 80 pages of a book."
+- **Show the health side positively:** "Your neck carried 6 kg less load-hours than last week", "3 more eye breaks than yesterday".
+- **When numbers go up:** one calm line, no red alarms: *"A bit more than usual this week. Small steps — try one break tomorrow."*
+- **No leaderboards that shame.** Comparisons are only against your own past.
 
 ---
 
@@ -312,16 +386,17 @@ Phone scrolling is assumed at 45–60°. Shown as "Your neck carried ~22–27 kg
 
 | Area | Choice |
 |---|---|
-| Language / UI | Kotlin, Jetpack Compose |
+| Language / UI | Kotlin, Jetpack Compose, Material 3 with system light/dark theme and dynamic colour; no custom background colours |
 | Min / target SDK | 26 (Android 8.0) / latest |
 | Foreground detection | `UsageStatsManager.queryEvents` polled every 1 s while screen is on; polling stops on `ACTION_SCREEN_OFF` |
 | Background running | Foreground service, type `specialUse` (Android 14+), restarted on boot |
-| Overlays | `WindowManager` + `TYPE_APPLICATION_OVERLAY`; tint & Boo layers use `FLAG_NOT_TOUCHABLE` + `FLAG_NOT_FOCUSABLE`; pop-up card is a separate small touchable window |
-| Opacity guard | Central `OverlayController` caps total alpha at 0.55 |
+| Overlays | `WindowManager` + `TYPE_APPLICATION_OVERLAY`; tint & trail layer uses `FLAG_NOT_TOUCHABLE` + `FLAG_NOT_FOCUSABLE` at window alpha 0.8; Scrolly is a small touchable window moved with `updateViewLayout` during his 2-s flight; the catch bubble is a small touchable window |
+| Opacity guard | Central `OverlayController` caps tint alpha at 0.10 |
 | Animations | Lottie (`com.airbnb.android:lottie`) |
 | Storage | Room database: `sessions`, `app_usage`, `breaks`, `audio_samples`, `daily_summary` |
 | Settings | Jetpack DataStore |
-| Messages | Bundled JSON generated from `docs/messages.md` |
+| Messages | Bundled `messages/<lang>.json` per language, keyed by message ID; English generated from `docs/messages.md` |
+| Languages | `strings.xml` per locale; per-app language API (Android 13+) + AppCompat fallback; RTL supported |
 | App classification | `WatchedApps.kt` built-in package list + `ApplicationInfo.category` + user overrides |
 | Battery | Target < 2% per day; no wake locks; polling only when screen on |
 | OEM battery killers | Onboarding step guides users on Xiaomi, Oppo, Vivo, Samsung, etc. to allow the app to run in background |
@@ -331,8 +406,8 @@ Phone scrolling is assumed at 45–60°. Shown as "Your neck carried ~22–27 kg
 GhostScrollService      – foreground service, owns the session clock
 ForegroundAppTracker    – reads UsageStats events, emits current package
 AppClassifier           – watched / useful / educational decision
-SessionEngine           – counts time, grace periods, stages, snoozes
-OverlayController       – tint layer, Boo layer, pop-up window, opacity cap
+SessionEngine           – counts time, break resets (5 / 10 min), tint level, 5-min message rhythm
+OverlayController       – tint layer, Scrolly layer, pop-up window, opacity cap
 MessagePicker           – chooses message by stage, style, time, app type, history
 AudioSampler            – headphone + volume sampling
 StatsRepository         – Room DB + daily summaries
@@ -362,13 +437,27 @@ Everything in §3 "In version 1".
 - [ ] Display-over-other-apps justification
 - [ ] Foreground service `specialUse` declaration and demo video
 - [ ] Content rating (suitable for all ages)
-- [ ] Store listing, screenshots featuring Boo, short demo video
+- [ ] Store listing, screenshots featuring Scrolly, short demo video
 - [ ] Families policy review if targeting children
 
 ---
 
-## 17. Open questions
-1. Final name and look of the ghost — "Boo" or another name?
-2. Should the default limit for kids' style be lower (e.g. 20 min)?
-3. Which languages first? (English + Hindi + …?)
-4. Should streak rules be stricter or more relaxed?
+## 17. Decisions
+- **Ghost name:** Scrolly *(decided 18 Nov 2026)*
+- **Languages:** all major languages and scripts (34 languages, 16 scripts, see §11.1). User picks the app language and, separately, the pop-up language. *(decided 18 Nov 2026, replaces "English only")*
+- **Language choice scope:** app language and pop-up language are chosen separately and can be different (e.g. app in English, pop-ups in Hindi). *(decided 18 Nov 2026)*
+
+- **Default limits:** 30 min for Adult style, 20 min for Kids style. Switching style changes the default unless the user has set their own limit. *(decided 18 Nov 2026)*
+
+- **Core rule:** no unnecessary screen time or scrolling beyond 30 min – 1 h at a time; statistics are framed to encourage less phone use. *(decided 18 Nov 2026)*
+- **Streaks:** a day counts only if no session went past the limit (+5 min grace after the first pop-up). *(decided 18 Nov 2026)*
+- **Timeline:** nothing for the first L minutes; from L to 2L the tint moves orange → red and a message appears every 5 min; after 2L the screen stays light red (never interfering) and messages continue every 5 min. *(decided 18 Nov 2026)*
+- **Timer reset:** a 5-min break resets the timer before/during the orange phase; a 10-min break is needed after 2L. Scrolly stays silent after a reset. *(decided 18 Nov 2026)*
+- ~~**Scrolly's role:** pop-up cards every 15 min, banners and sneak-peeks~~ *(replaced below)*
+- **Tint:** light orange from L to 2L, slowly denser (1% → 10%); light red from 2L, slowly denser (1% → 10%) then holds at 10%; never interferes with using the app. *(decided 18 Nov 2026)*
+- **App look:** no custom background colours; system defaults everywhere (light/dark, dynamic colour). *(decided 18 Nov 2026)*
+- **Scrolly colour:** user can choose White (default) or Black. *(decided 18 Nov 2026)*
+- **Scrolly redesigned:** a hooded cloaked ghost riding a scythe with a fire-exhaust tail and a shoulder cloth showing scrolling time; flies across the screen for ~2 s every 5 min after the limit, writing a short see-through message in his trail. Pop-up cards, banners and peeks removed. Tapping (catching) him asks "Are you watching something useful?". *(decided 18 Nov 2026, replaces the earlier card/banner design)*
+
+## 18. Open questions
+None at the moment.
