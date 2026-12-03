@@ -34,6 +34,12 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // F-Droid: don't embed Google's encrypted dependency-info block in the APK
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 dependencies {

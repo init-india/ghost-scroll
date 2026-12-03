@@ -25,5 +25,8 @@ Turn on **Demo mode** in Settings to see a whole session in about a minute (1 se
 
 ## Build
 Every push builds the APK with GitHub Actions (`.github/workflows/build-apk.yml`) and updates the [preview download page](https://github.com/init-india/ghost-scroll/releases/tag/preview).
-Locally: `gradle assembleDebug` with JDK 17 and the Android SDK.
+Locally: `./gradlew assembleDebug` with JDK 17 and the Android SDK.
 Scrolly's messages come from `docs/messages.md`; after editing it run `python3 tools/gen_messages.py`.
+
+## Licence
+Ghost Scroll is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE).

@@ -21,8 +21,6 @@ jobs:
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.14.3"
 
       - name: Check messages are up to date
         run: |
@@ -30,7 +28,10 @@ jobs:
           git diff --exit-code app/src/main/java/com/initindia/ghostscroll/MessageData.kt
 
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace --no-daemon
+        run: ./gradlew assembleDebug --stacktrace --no-daemon
+
+      - name: Build release APK (what F-Droid builds)
+        run: ./gradlew assembleRelease --stacktrace --no-daemon
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk ghost-scroll.apk

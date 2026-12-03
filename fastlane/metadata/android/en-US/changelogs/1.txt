@@ -1,0 +1,6 @@
+First release.
+* Watches only short-video, social, dating apps and games
+* Light orange tint after your limit, light red after twice the limit (1–10%)
+* Scrolly the ghost flies across every 5 minutes with a short message; tap him if you're watching something useful
+* Breaks reset the timer
+* Statistics, streaks, Adult/Kids style, white or black Scrolly, Demo mode

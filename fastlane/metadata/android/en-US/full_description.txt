@@ -1,0 +1,28 @@
+<p>Ghost scrolling is scrolling short videos and feeds on autopilot, without choosing to and without noticing the time. Ghost Scroll gently makes it visible, so you can stop and get back to real life.</p>
+
+<p><b>How it works</b></p>
+<ul>
+<li>Only addictive apps are watched: short-video and social apps, dating apps and games. Reading, learning, work, messaging and everyday apps are never touched. You can change any app in the list.</li>
+<li>For the first 30 minutes (20 in Kids style) nothing happens at all.</li>
+<li>After that, the screen slowly takes on a very light orange tint, and after one hour a very light red tint (1–10%). The app underneath keeps working normally.</li>
+<li>Every 5 minutes, Scrolly the ghost flies across the screen on his scythe for about 2 seconds. A short see-through message trails out of his fire exhaust: "You're ghost scrolling", "Take a break", "Give your health priority". The red cloth on his shoulder shows how long you have been scrolling.</li>
+<li>Watching something useful? Catch Scrolly by tapping him, then choose "Yes, keep watching" to pause the timer for this session.</li>
+<li>A real break of 5 minutes (10 minutes after the first hour) resets the timer.</li>
+</ul>
+
+<p><b>Never blocks anything</b></p>
+<p>Ghost Scroll never freezes, slows down or blocks an app. Your taps always go through.</p>
+
+<p><b>Statistics</b></p>
+<p>Time given back to life, ghost-scrolling time today, sessions, longest session, breaks taken, streaks, and estimates for your eyes and neck.</p>
+
+<p><b>Settings</b></p>
+<ul>
+<li>Adult or Kids style, and your own time limit (10–120 minutes)</li>
+<li>White or black Scrolly</li>
+<li>Grey tint instead of orange/red</li>
+<li>Demo mode (1 second = 1 minute) to try it quickly</li>
+</ul>
+
+<p><b>Private by design</b></p>
+<p>Ghost Scroll has no internet permission. All data stays on your phone. It only needs two permissions: Usage access (to know which app is open, not what you do in it) and Display over other apps (for the tint and Scrolly).</p>
