@@ -1,0 +1,24 @@
+Categories:
+  - Sports & Health
+License: GPL-3.0-or-later
+AuthorName: init-india
+SourceCode: https://github.com/init-india/ghost-scroll
+IssueTracker: https://github.com/init-india/ghost-scroll/issues
+
+AutoName: Ghost Scroll
+
+RepoType: git
+Repo: https://github.com/init-india/ghost-scroll.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

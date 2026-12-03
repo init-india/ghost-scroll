@@ -23,6 +23,9 @@ Download the latest test build: **[ghost-scroll.apk](https://github.com/init-ind
 Open the link on your Android phone, install it (allow "install unknown apps" for your browser when asked), open Ghost Scroll and allow the two permissions.
 Turn on **Demo mode** in Settings to see a whole session in about a minute (1 second = 1 minute).
 
+## F-Droid
+Submission steps and metadata: [docs/FDROID.md](docs/FDROID.md).
+
 ## Build
 Every push builds the APK with GitHub Actions (`.github/workflows/build-apk.yml`) and updates the [preview download page](https://github.com/init-india/ghost-scroll/releases/tag/preview).
 Locally: `./gradlew assembleDebug` with JDK 17 and the Android SDK.
