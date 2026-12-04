@@ -345,4 +345,29 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             removeGhost()
         }
     }
+
+    /** Between flights: Scrolly's glowing eyes appear for a moment at a random edge ("he is watching"). */
+    fun peekEyes(scary: Boolean, kids: Boolean) {
+        if (busy()) return
+        if (!ensureLayer()) return
+        val root = layer ?: return
+        val w = dp(64f)
+        val h = dp(28f)
+        val v = EyesView(ctx, scary, kids)
+        val lp = FrameLayout.LayoutParams(w, h)
+        val sw = screenW()
+        val sh = screenH()
+        when (Random.nextInt(3)) {
+            0 -> { lp.gravity = Gravity.TOP or Gravity.START; lp.leftMargin = dp(6f); lp.topMargin = (sh * (0.2f + Random.nextFloat() * 0.5f)).toInt() }
+            1 -> { lp.gravity = Gravity.TOP or Gravity.START; lp.leftMargin = sw - w - dp(6f); lp.topMargin = (sh * (0.2f + Random.nextFloat() * 0.5f)).toInt() }
+            else -> { lp.gravity = Gravity.TOP or Gravity.START; lp.leftMargin = (sw * (0.2f + Random.nextFloat() * 0.6f)).toInt(); lp.topMargin = dp(70f) }
+        }
+        root.addView(v, lp)
+        // timing by the clock so it also works with animations turned off
+        main.postDelayed({ v.scaleY = 0.1f }, 700)
+        main.postDelayed({ v.scaleY = 1f }, 850)
+        main.postDelayed({ v.alpha = 0.5f }, 1300)
+        main.postDelayed({ try { root.removeView(v) } catch (_: Exception) {} }, 1600)
+        Log.i("GhostScroll", "Scrolly pips (eyes)")
+    }
 }

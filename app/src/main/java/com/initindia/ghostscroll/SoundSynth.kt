@@ -50,6 +50,16 @@ object SoundSynth {
         WHISPERS("Whispering voices", true, false),
         BREATHING("Heavy breathing in the dark", true, false),
         ROCKING_CHAIR("Creaking rocking chair", true, false),
+        DOOR_OPEN("Old door slowly opening", true, false),
+        WINDOW("Window creaking open in the wind", true, false),
+        TUB_DRIP("Tap dripping into a tub", true, false),
+        SNAKE("Snake crawling and rattling", true, false),
+        BULB("Old bulb buzzing and cracking", true, false),
+        HEARTBEAT_DRONE("Heartbeat getting faster", true, false),
+        KITE_BIRD("Kite birds screeching overhead", true, false),
+        BATS("Bats flying past", true, false),
+        DRUMS("Old drums in the distance: dham… dham… dham", true, false),
+        RIVER("River flowing in the dark", true, true),
         // day
         CRICKETS("Crickets", false, true),
         CROWS("Crows cawing", false, false),
@@ -59,8 +69,7 @@ object SoundSynth {
         STRINGS("Horror violins rising", false, false),
         DRIP("Water dripping in an empty room", false, false),
         RADIO("Old radio static and voices", false, false),
-        FLIES("Eerie buzzing", false, false),
-        HEARTBEAT_DRONE("Deep drone and a racing heartbeat", false, false)
+        FLIES("Eerie buzzing", false, false)
     }
 
     private var arrivalCache: Pair<Arrival, ShortArray>? = null
@@ -448,6 +457,15 @@ object SoundSynth {
         Arrival.DRIP -> drip()
         Arrival.RADIO -> radio()
         Arrival.HEARTBEAT_DRONE -> heartbeatDrone()
+        Arrival.DOOR_OPEN -> doorOpen()
+        Arrival.WINDOW -> windowOpen()
+        Arrival.TUB_DRIP -> tubDrip()
+        Arrival.SNAKE -> snake()
+        Arrival.BULB -> bulb()
+        Arrival.KITE_BIRD -> kiteBird()
+        Arrival.BATS -> bats()
+        Arrival.DRUMS -> drums()
+        Arrival.RIVER -> river()
     }
 
     private fun howl(out: FloatArray, start: Int, base: Float, gain: Float) {
@@ -897,6 +915,268 @@ object SoundSynth {
             }
             t += 60f / bpm
             bpm = (bpm * 1.035f).coerceAtMost(130f)
+        }
+        return out
+    }
+
+    // ---------- night additions (4 Dec 2026) ----------
+
+    /** Stick-slip creak: clicks at a changing rate through a wooden resonance. */
+    private fun creak(out: FloatArray, start: Int, seconds: Float, fromHz: Float, toHz: Float, res: Float, gain: Float) {
+        val bp = BandPass(res, 6f)
+        val n = (seconds * RATE).toInt()
+        var next = 0
+        for (i in 0 until n) {
+            val idx = start + i
+            if (idx >= out.size) break
+            val x = i.toFloat() / n
+            var c = 0f
+            if (i >= next) {
+                c = 1f
+                val f = fromHz + (toHz - fromHz) * x + Random.nextFloat() * 15f
+                next = i + (RATE / f).toInt()
+            }
+            out[idx] += bp.run(c) * gain * sin(PI * x).toFloat().coerceAtLeast(0.2f)
+        }
+    }
+
+    private fun doorOpen(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 1.2f)
+        for (s in listOf(3f, 16f)) {
+            // latch click
+            val st = (s * RATE).toInt()
+            for (i in 0 until 400) if (st + i < out.size) out[st + i] += (Random.nextFloat() * 2 - 1) * exp(-i / 60f) * 3f
+            creak(out, st + (0.3f * RATE).toInt(), 3.2f, 45f, 190f, 850f, 3f)
+        }
+        return reverb(out, 0.12f, 0.4f).copyOf(out.size)
+    }
+
+    private fun windowOpen(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 1.5f)
+        for (s in listOf(4f, 14f, 23f)) {
+            val st = (s * RATE).toInt()
+            // wooden frame sliding up
+            val bp = BandPass(500f, 3f)
+            val n = (1.3f * RATE).toInt()
+            for (i in 0 until n) {
+                val idx = st + i
+                if (idx >= out.size) break
+                val x = i.toFloat() / n
+                if (i % 64 == 0) bp.set(450f + 500f * x, 3f)
+                out[idx] += bp.run(Random.nextFloat() * 2 - 1) * 2.5f * sin(PI * x).toFloat()
+            }
+            creak(out, st, 0.8f, 120f, 70f, 1200f, 1.5f)
+            // gust of wind coming in
+            val lp = LowPass(0.03f)
+            val g = (3f * RATE).toInt()
+            for (i in 0 until g) {
+                val idx = st + n + i
+                if (idx >= out.size) break
+                out[idx] += lp.run(Random.nextFloat() * 2 - 1) * 6f * sin(PI * i / g).toFloat()
+            }
+        }
+        return out
+    }
+
+    private fun tubDrip(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        val hiss = BandPass(6000f, 1f)
+        for (i in out.indices) out[i] = hiss.run(Random.nextFloat() * 2 - 1) * 0.05f
+        var t = 0.7f
+        while (t < ARRIVAL_SEC - 0.5f) {
+            val st = (t * RATE).toInt()
+            val n = (0.09f * RATE).toInt()
+            var phase = 0.0
+            val f0 = 900f + Random.nextFloat() * 300f
+            for (i in 0 until n) {
+                val idx = st + i
+                if (idx >= out.size) break
+                val x = i.toFloat() / n
+                val f = f0 * (0.8f + 1.4f * x * x) // "plop": bubble resonance rising
+                phase += f / RATE
+                out[idx] += sin(2 * PI * phase).toFloat() * exp(-i / (0.03f * RATE)) +
+                    (if (i < 200) (Random.nextFloat() * 2 - 1) * 0.4f * exp(-i / 50f) else 0f)
+            }
+            t += 1.1f + Random.nextFloat() * 0.5f
+        }
+        return reverb(out, 0.045f, 0.55f).copyOf(out.size) // small hard bathroom
+    }
+
+    private fun snake(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        val scrape = LowPass(0.05f)
+        val hissBp = BandPass(6500f, 1.5f)
+        for (i in out.indices) {
+            val sec = i.toFloat() / RATE
+            val slither = 0.5f + 0.5f * sin(2 * PI * 0.9 * sec).toFloat()
+            out[i] = scrape.run(Random.nextFloat() * 2 - 1) * 1.5f * slither
+        }
+        // hisses
+        for (s in listOf(2f, 9f, 17f, 24f)) {
+            val st = (s * RATE).toInt()
+            val n = (1.8f * RATE).toInt()
+            for (i in 0 until n) {
+                val idx = st + i
+                if (idx >= out.size) break
+                val e = sin(PI * i / n).toFloat()
+                out[idx] += hissBp.run(Random.nextFloat() * 2 - 1) * 3f * e
+            }
+        }
+        // rattles
+        for (s in listOf(6f, 13f, 20.5f, 27f)) {
+            val st = (s * RATE).toInt()
+            val n = (1.6f * RATE).toInt()
+            val bp = BandPass(4200f, 3f)
+            for (i in 0 until n) {
+                val idx = st + i
+                if (idx >= out.size) break
+                val click = if (i % (RATE / 55) < 90) (Random.nextFloat() * 2 - 1) * 4f else 0f
+                out[idx] += bp.run(click) * sin(PI * i / n).toFloat()
+            }
+        }
+        return out
+    }
+
+    private fun bulb(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        var on = true
+        var nextToggle = (2f * RATE).toInt()
+        for (i in out.indices) {
+            if (i >= nextToggle) {
+                on = !on
+                nextToggle = i + if (on) ((0.4f + Random.nextFloat() * 2.5f) * RATE).toInt() else ((0.05f + Random.nextFloat() * 0.2f) * RATE).toInt()
+            }
+            val sec = i.toDouble() / RATE
+            val hum = (sin(2 * PI * 100 * sec) + 0.5 * sin(2 * PI * 200 * sec) + 0.3 * sin(2 * PI * 300 * sec)).toFloat()
+            val buzz = (Random.nextFloat() * 2 - 1) * 0.3f
+            out[i] = if (on) (hum * 0.5f + buzz * 0.4f) else 0f
+            if (Random.nextFloat() < 0.0008f) out[i] += (Random.nextFloat() * 2 - 1) * 6f // crackle
+        }
+        // the glass cracks ("tink") a few times
+        for (s in listOf(11f, 21f, 28.5f)) {
+            val st = (s * RATE).toInt()
+            for (i in 0 until (0.4f * RATE).toInt()) {
+                val idx = st + i
+                if (idx >= out.size) break
+                out[idx] += (sin(2 * PI * 3800 * i / RATE) + sin(2 * PI * 5300 * i / RATE)).toFloat() * exp(-i / (0.05f * RATE)) * 1.5f
+            }
+        }
+        return reverb(out, 0.08f, 0.3f).copyOf(out.size)
+    }
+
+    private fun kiteBird(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 2f)
+        var t = 1.5f
+        while (t < ARRIVAL_SEC - 2f) {
+            // long whistle then quick descending trill: "pee-ee-hi-hi-hi"
+            var st = (t * RATE).toInt()
+            var phase = 0.0
+            val n = (0.6f * RATE).toInt()
+            for (i in 0 until n) {
+                val idx = st + i
+                if (idx >= out.size) break
+                val x = i.toFloat() / n
+                val f = 2600f + 600f * sin(PI * x).toFloat()
+                phase += f / RATE
+                out[idx] += sin(2 * PI * phase).toFloat() * sin(PI * x).toFloat() * 0.8f
+            }
+            st += n
+            repeat(4) { k ->
+                val m = (0.09f * RATE).toInt()
+                var ph = 0.0
+                for (i in 0 until m) {
+                    val idx = st + i
+                    if (idx >= out.size) break
+                    val f = 3200f - k * 180f - 600f * i / m
+                    ph += f / RATE
+                    out[idx] += sin(2 * PI * ph).toFloat() * sin(PI * i / m).toFloat() * 0.7f
+                }
+                st += (0.12f * RATE).toInt()
+            }
+            t += 4f + Random.nextFloat() * 3f
+        }
+        return reverb(out, 0.2f, 0.35f).copyOf(out.size)
+    }
+
+    private fun bats(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 0.8f)
+        var t = 1f
+        while (t < ARRIVAL_SEC - 2f) {
+            val pass = 1.6f
+            val st = (t * RATE).toInt()
+            val n = (pass * RATE).toInt()
+            // wing flutter passing by
+            val lp = LowPass(0.08f)
+            for (i in 0 until n) {
+                val idx = st + i
+                if (idx >= out.size) break
+                val x = i.toFloat() / n
+                val flap = 0.5f + 0.5f * sin(2 * PI * 17 * i / RATE).toFloat()
+                out[idx] += lp.run(Random.nextFloat() * 2 - 1) * 4f * flap * sin(PI * x).toFloat()
+            }
+            // squeaks
+            repeat(6) {
+                val sq = st + Random.nextInt(n)
+                val m = (0.03f * RATE).toInt()
+                var ph = 0.0
+                for (i in 0 until m) {
+                    val idx = sq + i
+                    if (idx >= out.size) break
+                    val f = 7500f - 2500f * i / m
+                    ph += f / RATE
+                    out[idx] += sin(2 * PI * ph).toFloat() * sin(PI * i / m).toFloat() * 0.6f
+                }
+            }
+            t += 3f + Random.nextFloat() * 3f
+        }
+        return out
+    }
+
+    private fun drums(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 0.8f)
+        var t = 1f
+        var gap = 1.0f
+        while (t < ARRIVAL_SEC - 1f) {
+            repeat(3) { k -> // dham … dham … dham
+                val st = ((t + k * gap) * RATE).toInt()
+                val n = (0.9f * RATE).toInt()
+                var ph = 0.0
+                for (i in 0 until n) {
+                    val idx = st + i
+                    if (idx >= out.size) break
+                    val f = 55f + 40f * exp(-i / (0.05f * RATE))
+                    ph += f / RATE
+                    val body = sin(2 * PI * ph).toFloat() * exp(-i / (0.25f * RATE))
+                    val skin = if (i < 600) (Random.nextFloat() * 2 - 1) * exp(-i / 120f) * 0.6f else 0f
+                    out[idx] += (body + skin) * (if (k == 2) 1.2f else 1f)
+                }
+            }
+            t += gap * 3 + 1.4f
+            gap = (gap * 0.9f).coerceAtLeast(0.55f)
+        }
+        return reverb(out, 0.25f, 0.45f).copyOf(out.size)
+    }
+
+    private fun river(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        val lp = LowPass(0.06f)
+        val bp = BandPass(900f, 0.6f)
+        for (i in out.indices) {
+            val x = Random.nextFloat() * 2 - 1
+            out[i] = lp.run(x) * 2.5f + bp.run(x) * 0.5f
+        }
+        // little bubbles and gurgles
+        repeat(260) {
+            val st = Random.nextInt(out.size)
+            val n = (0.04f * RATE).toInt()
+            var ph = 0.0
+            val f0 = 400f + Random.nextFloat() * 900f
+            for (i in 0 until n) {
+                val idx = st + i
+                if (idx >= out.size) break
+                ph += f0 * (1f + 0.8f * i / n) / RATE
+                out[idx] += sin(2 * PI * ph).toFloat() * exp(-i / (0.012f * RATE)) * 0.5f
+            }
         }
         return out
     }

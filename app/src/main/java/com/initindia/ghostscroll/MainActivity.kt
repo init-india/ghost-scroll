@@ -262,6 +262,7 @@ fun SettingsCard(prefs: Prefs) {
     var scrolly by remember { mutableStateOf(prefs.scrollyOn) }
     var grey by remember { mutableStateOf(prefs.greyTint) }
     var demo by remember { mutableStateOf(prefs.demoMode) }
+    var interval by remember { mutableIntStateOf(prefs.flightIntervalMin) }
     var scaryMode by remember { mutableStateOf(prefs.scaryMode) }
 
     OutlinedCard(Modifier.fillMaxWidth()) {
@@ -290,7 +291,25 @@ fun SettingsCard(prefs: Prefs) {
             )
             val l = limit.roundToInt()
             Text(
-                "Quiet until $l min. Light orange from $l min, light red from ${2 * l} min. Every 5 min after $l min, Scrolly flies across the screen for 2 seconds. Watching something useful? Catch him!",
+                "Quiet until $l min. Light orange from $l min, light red from ${2 * l} min. Every $interval min after $l min, Scrolly flies across the screen for 2 seconds. Watching something useful? Catch him! A break of ${if (kids) 10 else 15} min resets the timer.",
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            Text("Scrolly flies every", fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val pad = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
+                listOf(2, 3, 5, 10, 15).forEach { v ->
+                    val m = Modifier.weight(1f)
+                    val pick = { interval = v; prefs.flightIntervalMin = v }
+                    if (interval == v) {
+                        Button(onClick = pick, modifier = m, contentPadding = pad) { Text("$v min", maxLines = 1) }
+                    } else {
+                        OutlinedButton(onClick = pick, modifier = m, contentPadding = pad) { Text("$v min", maxLines = 1) }
+                    }
+                }
+            }
+            Text(
+                "Halfway between flights he pips once to show he is watching you.",
                 style = MaterialTheme.typography.bodySmall
             )
             if (prefs.customLimit != 0) {
@@ -405,11 +424,12 @@ fun ArrivalAndCatchSettings(prefs: Prefs) {
     DisposableEffect(Unit) { onDispose { player.release() } }
     var arrival by remember { mutableStateOf(prefs.arrivalOn) }
     var hint by remember { mutableStateOf(prefs.catchHint) }
+    var pip by remember { mutableStateOf(prefs.pipOn) }
 
     Text("Before Scrolly arrives", fontWeight = FontWeight.Bold)
     SwitchRow(
         "Arrival signal",
-        "30 seconds of suspense just before Scrolly's first flight, like in a horror film. At night (7 pm – 6 am): wolves, an owl, footsteps on a creaking floor, a music box, whispers… By day: crickets, crows, rising violins, dripping water, an old radio… A different one each time. Kids hear only gentle ones.",
+        "30 seconds of suspense just before Scrolly's first flight, like in a horror film. At night (7 pm – 6 am): wolves, an old door opening, a tap dripping into a tub, a snake rattling, bats, old drums, a heartbeat getting faster… By day: crickets, crows, rising violins, dripping water, an old radio… A different one each time. Kids hear only gentle ones.",
         arrival
     ) { arrival = it; prefs.arrivalOn = it }
     if (arrival) {
@@ -426,9 +446,14 @@ fun ArrivalAndCatchSettings(prefs: Prefs) {
     )
     SwitchRow(
         "Catch-me reminder",
-        "On Scrolly's first flight and then every 15 minutes, he carries a small \"Tap me!\" label and makes a ghostly woo-oo pip sound. On those flights the label is his only message.",
+        "Now and then (about 3 in 10 flights, at random) Scrolly carries a small \"Tap me!\" label. You can catch him on any flight, label or not.",
         hint
     ) { hint = it; prefs.catchHint = it }
+    SwitchRow(
+        "Scrolly is watching (pip)",
+        "Halfway between flights, his glowing eyes appear for a moment at the edge of the screen with a ghostly pip sound.",
+        pip
+    ) { pip = it; prefs.pipOn = it }
 }
 
 @Composable

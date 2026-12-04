@@ -82,6 +82,20 @@ class Prefs(context: Context) {
         get() = p.getBoolean("catch_hint", true)
         set(v) = p.edit().putBoolean("catch_hint", v).apply()
 
+    /** Minutes between Scrolly's flights after the limit (default 5). */
+    var flightIntervalMin: Int
+        get() = p.getInt("flight_interval", 5)
+        set(v) = p.edit().putInt("flight_interval", v).apply()
+
+    /** Halfway between flights Scrolly pips once (sound + glowing eyes). */
+    var pipOn: Boolean
+        get() = p.getBoolean("pip_on", true)
+        set(v) = p.edit().putBoolean("pip_on", v).apply()
+
+    /** Break that resets the timer: 10 min for kids, 15 min for adults. */
+    val breakMin: Int
+        get() = if (kids) 10 else 15
+
     /** Demo mode: time runs 60× faster (1 second = 1 minute) so the app can be tried quickly. */
     var demoMode: Boolean
         get() = p.getBoolean("demo_mode", false)

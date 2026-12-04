@@ -60,6 +60,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
     private var markedOver = false
     private var tickCount = 0
     private var arrivalPlayed = false
+    private var lastPip = -1
 
     private val loop = object : Runnable {
         override fun run() {
@@ -196,7 +197,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
             sound.stopArrival()
             if (sessionMs > 0L) {
                 awayMs += dt
-                val need = if (sessionMs >= 2 * limit) 10 * MIN else 5 * MIN
+                val need = prefs.breakMin * MIN // 10 min for kids, 15 min for adults
                 if (awayMs >= need) endSession(limit)
             }
         }
@@ -210,6 +211,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
         useful = false
         markedOver = false
         arrivalPlayed = false
+        lastPip = -1
     }
 
     /** SPEC.md §7 tint: light orange 1→10% from L to 2L, then light red 1→10% from 2L to 3L, then holds. */
@@ -232,31 +234,44 @@ class GhostScrollService : Service(), OverlayController.Listener {
         return "${totalMin / 60}h ${(totalMin % 60).toString().padStart(2, '0')}m"
     }
 
-    /** Every 5 minutes after the limit, Scrolly flies across the screen once (SPEC.md §8). */
+    /**
+     * After the limit Scrolly flies across the screen every [Prefs.flightIntervalMin] minutes (default 5),
+     * and halfway between flights he pips once (ghostly sound + glowing eyes) to show he is watching.
+     * About 3 in 10 flights, chosen at random, carry the "Tap me!" label. He can be caught on every flight.
+     */
     private fun evaluateMoments(limit: Long, isGame: Boolean) {
         if (useful || sessionMs < limit) return
-        val k = ((sessionMs - limit) / (5 * MIN)).toInt()
+        val interval = prefs.flightIntervalMin.coerceIn(1, 60) * MIN
+        val since = sessionMs - limit
+        val k = (since / interval).toInt()
         if (k > lastMoment) {
             lastMoment = k
+            lastPip = k - 1
             if (!prefs.scrollyOn) return
             val scary = prefs.scaryActive
             val msg = Messages.pickFlight(sessionMs / MIN.toDouble(), prefs.limitMin, prefs.kids, scary)
-            Log.i(TAG, "flight k=$k scary=$scary msg=$msg")
+            val showHint = prefs.catchHint && kotlin.random.Random.nextInt(10) < 3
+            val hint = when {
+                !showHint -> null
+                prefs.kids -> "Catch me! 👆"
+                else -> "Watching something useful? Tap me! 👆"
+            }
+            Log.i(TAG, "flight k=$k scary=$scary hint=${hint != null} msg=$msg")
             if (!overlay.busy()) {
-                // "Tap me" reminder only now and then: first flight, then every third (every 15 min)
-                val showHint = prefs.catchHint && k % 3 == 0
-                val hint = when {
-                    !showHint -> null
-                    prefs.kids -> "Catch me! 👆"
-                    else -> "Watching something useful? Tap me! 👆"
-                }
                 sound.stopArrival()
-                // on reminder flights the "Tap me!" label is the only text, so the two never clash
+                // when the "Tap me!" label is shown it is the only text, so the two never clash
                 val trail = if (hint != null) "" else msg
                 overlay.fly(trail, label(sessionMs), prefs.blackScrolly, catchable = true, scary = scary, hint = hint)
                 sound.playForFlight(msg)
-                if (hint != null) handler.postDelayed({ sound.playPips() }, 350)
             }
+            return
+        }
+        // the pip, halfway to the next flight
+        if (prefs.pipOn && prefs.scrollyOn && k > lastPip && since - k * interval >= interval / 2) {
+            lastPip = k
+            Log.i(TAG, "pip k=$k")
+            sound.playPips()
+            overlay.peekEyes(prefs.scaryActive, prefs.kids)
         }
     }
 
