@@ -9,14 +9,14 @@ F-Droid builds every app itself from the public source code, signs it with its o
 - [x] Gradle wrapper 8.14.3 with checksum
 - [x] Release build checked on every push (`.github/workflows/build-apk.yml`)
 - [x] Store listing in `fastlane/metadata/android/en-US/`: title, short and full description, changelog for versionCode 1, icon, 4 screenshots
-- [x] Version: `versionName 0.1.0`, `versionCode 1`
+- [x] Version: `versionName 0.2.0`, `versionCode 2` (after pull request #4 is merged)
 - [x] Metadata file for F-Droid: [`fdroid/com.initindia.ghostscroll.yml`](../fdroid/com.initindia.ghostscroll.yml)
 
-## Step 1: Create the tag v0.1.0 on GitHub (2 minutes)
-F-Droid builds from the tag `v0.1.0`.
+## Step 1: Create the tag v0.2.0 on GitHub (2 minutes)
+First merge pull request #4 (Scary mode, version 0.2.0). F-Droid builds from the tag `v0.2.0`.
 1. Open https://github.com/init-india/ghost-scroll/releases/new
-2. **Choose a tag** → type `v0.1.0` → **Create new tag: v0.1.0 on publish**. Target: `main`.
-3. Title: `Ghost Scroll 0.1.0`. Description: paste `fastlane/metadata/android/en-US/changelogs/1.txt`.
+2. **Choose a tag** → type `v0.2.0` → **Create new tag: v0.2.0 on publish**. Target: `main`.
+3. Title: `Ghost Scroll 0.2.0`. Description: paste `fastlane/metadata/android/en-US/changelogs/2.txt`.
 4. **Publish release**.
 
 ## Step 2: Send the merge request to F-Droid (about 15 minutes)
