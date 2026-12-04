@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -372,12 +373,14 @@ fun VoiceVolumeCard(prefs: Prefs) {
                     Text("Quieter", style = MaterialTheme.typography.bodySmall)
                     Text("Same as phone", style = MaterialTheme.typography.bodySmall)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val pad = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
                     listOf(25, 50, 60, 100).forEach { v ->
+                        val m = Modifier.weight(1f)
                         if (volume == v) {
-                            Button(onClick = { setVolume(v) }) { Text(if (v == 100) "100%" else "$v%") }
+                            Button(onClick = { setVolume(v) }, modifier = m, contentPadding = pad) { Text("$v%", maxLines = 1) }
                         } else {
-                            OutlinedButton(onClick = { setVolume(v) }) { Text(if (v == 100) "100%" else "$v%") }
+                            OutlinedButton(onClick = { setVolume(v) }, modifier = m, contentPadding = pad) { Text("$v%", maxLines = 1) }
                         }
                     }
                 }
