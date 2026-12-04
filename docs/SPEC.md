@@ -200,6 +200,19 @@ Scrolly is our own original character and the face of the app. He is how the use
 - No sound when the phone is on silent or vibrate. Scary sounds are quiet from 10 pm to 6 am ("Quiet at night", on by default).
 - Audio focus is never taken, so the video keeps playing.
 
+### Arrival signal (decided 4 Dec 2026)
+- **30 seconds before Scrolly's first flight in a session**, a suspense sound fades in from quiet to full (in Demo mode it starts right away).
+- **Night (7 pm – 6 am):** wolves howling in the wind, owl hooting, distant bell tolling, thunder and rain, clock ticking faster, crickets. **Day:** crickets, crows cawing, eerie buzzing, thunder and rain, clock ticking faster.
+- **A different one each time** (never the same twice in a row). Kids style only uses gentle ones (owl, crickets, clock).
+- Generated in code like all other sounds; same volume setting; silent when the phone is on silent or vibrate; stops if the user leaves the app. Setting: "Arrival signal" (on by default) with a "Play a sample" button.
+
+### Catch-me reminder (decided 4 Dec 2026)
+- On Scrolly's **first flight and then every third flight (every 15 min)**, he carries a small label: *"Watching something useful? Tap me! 👆"* (Kids: *"Catch me! 👆"*) and makes a short pip-pip sound. Other flights have no label, so it is not repeated too often.
+- Settings explain: tap Scrolly while he flies, then choose "Yes, keep watching" to pause the timer for that session. Setting: "Catch-me reminder" (on by default).
+
+### Volume
+"Scrolly's voice volume" has its own card near the top of the app: switch, slider 10–100 % of the phone's media volume (100 % = same as the phone), quick buttons 25 / 50 / 60 / 100 %, and "Test Scrolly's voice".
+
 ### How he appears (decided 18 Nov 2026)
 - **Never before the limit.**
 - **Every 5 minutes after the limit** (30, 35, 40 … min for adults; 20, 25, 30 … for kids), Scrolly **flies once across the screen**, from a random point on one side to a random point on the other, with a gentle wave in his path.
@@ -270,6 +283,8 @@ For kids this also works as a little game: catching the ghost.
 | Sound volume | 60 % of media volume | 10–100 % |
 | Sound | depends on mode | list with Play buttons |
 | Quiet at night (Scary) | on | on / off |
+| Arrival signal | on | on / off, Play a sample |
+| Catch-me reminder | on | on / off |
 | Tint colour | Orange → Red | Orange → Red / Grey |
 | 20-20-20 eye reminder before the limit | off | on / off |
 | Ear-care reminder | on | on / off |
