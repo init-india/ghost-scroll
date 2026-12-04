@@ -124,9 +124,8 @@ The session ends and the timer goes back to zero when the user stays away from a
 
 | When the user stops | Break needed to reset | What Scrolly does |
 |---|---|---|
-| Before the limit (0 – L) | **5 min** | Nothing; the user was never bothered |
-| Orange phase (L – 2L, e.g. 30–60 min) | **5 min** | Stays silent; next session starts fresh at zero |
-| Red phase (after 2L, e.g. after 60 min) | **10 min** | Stays silent; next session starts fresh at zero |
+| Adult style | **15 min** | Stays silent; next session starts fresh at zero |
+| Kids style | **10 min** | Stays silent; next session starts fresh at zero |
 
 - If the user comes back **before** the break time is over, the session simply continues where it was (same tint, same message rhythm).
 - After a reset, Scrolly says nothing at all until the limit is reached again. Only the statistics record the break (and the next time the user opens Ghost Scroll itself, a small "Nice break ✨" is shown there).
@@ -203,31 +202,34 @@ Scrolly is our own original character and the face of the app. He is how the use
 ### Arrival signal (decided 4 Dec 2026)
 - **30 seconds before Scrolly's first flight in a session**, a suspense sound fades in from quiet to full (in Demo mode it starts right away).
 - Like the build-up in a horror film. **Night and day never share a sound.**
-  - **Night (7 pm – 6 am):** wolves howling in the wind, owl hooting in the dark, frogs croaking by a pond, distant bell tolling midnight, slow footsteps on a creaking floor, out-of-tune music box, whispering voices, heavy breathing in the dark, creaking rocking chair.
-  - **Day (6 am – 7 pm):** crickets, crows cawing, clock ticking faster, eerie wind chimes, thunder and rain, horror violins rising, water dripping in an empty room, old radio static and voices, eerie buzzing, deep drone and a racing heartbeat.
-- **A different one each time** (never the same twice in a row). Kids style only uses gentle ones: owl and frogs at night; crickets, ticking clock and wind chimes by day.
+  - **Night (7 pm – 6 am):** wolves howling in the wind, owl hooting in the dark, frogs croaking by a pond, distant bell tolling midnight, slow footsteps on a creaking floor, out-of-tune music box, whispering voices, heavy breathing in the dark, creaking rocking chair, old door slowly opening, window creaking open in the wind, tap dripping into a tub, snake crawling and rattling, old bulb buzzing and cracking, heartbeat getting faster, kite birds screeching overhead, bats flying past, old drums in the distance (dham… dham… dham), river flowing in the dark.
+  - **Day (6 am – 7 pm):** crickets, crows cawing, clock ticking faster, eerie wind chimes, thunder and rain, horror violins rising, water dripping in an empty room, old radio static and voices, eerie buzzing.
+- **A different one each time** (never the same twice in a row). Kids style only uses gentle ones: owl, frogs and river at night; crickets, ticking clock and wind chimes by day.
 - Generated in code like all other sounds; same volume setting; silent when the phone is on silent or vibrate; stops if the user leaves the app. Setting: "Arrival signal" (on by default) with a "Play a sample" button.
 
-### Catch-me reminder (decided 4 Dec 2026)
-- On Scrolly's **first flight and then every third flight (every 15 min)**, he carries a small label: *"Watching something useful? Tap me! 👆"* (Kids: *"Catch me! 👆"*) and makes a ghostly pip sound: three short "woo-oo" notes with an echo (deeper and eerier in Scary mode, light and cute for Kids). Other flights have no label, so it is not repeated too often.
-- On these reminder flights the label is Scrolly's **only** text (no trail message), so the two never clash.
+### Flights, the "Tap me!" label and pips (decided 4 Dec 2026, updated)
+- **Flights:** after the limit Scrolly flies across the screen every **5 minutes by default**; the user can choose **2, 3, 5, 10 or 15 minutes** in Settings ("Scrolly flies every").
+- **"Tap me!" label:** shown on only **about 3 in 10 flights, at random** (*"Watching something useful? Tap me! 👆"*, Kids: *"Catch me! 👆"*). On those flights it is Scrolly's only text (no trail message), so the two never clash. Setting: "Catch-me reminder".
+- **Catching:** the user can tap Scrolly on **every** flight, label or not; he always asks "Are you watching something useful?" with "Yes, keep watching" / "No, take a break".
+- **Pip (separate from flights):** **halfway between two flights** Scrolly pips once: a ghostly "woo-oo" sound (deeper in Scary mode, cute for Kids) and his glowing eyes appear for about 1.5 s at a random edge of the screen, to show he is watching. Setting: "Scrolly is watching (pip)".
 
-### Timetable (Adult, 30-minute limit)
+### Timetable (Adult, 30-minute limit, flights every 5 min)
 | Time in the session | What happens |
 |---|---|
 | 0:00 – 29:30 | Nothing at all |
 | 29:30 – 30:00 | **Arrival signal**: 30 s of suspense, getting louder |
-| 30:00 | Light orange begins. **Flight 1** (~2 s) with **"Tap me!" label + ghostly pips** |
-| 35:00, 40:00 | Flights with a trail message |
-| 45:00 | Flight with **"Tap me!" + pips** |
-| 50:00, 55:00 | Flights with a trail message |
-| 60:00 | Colour changes to light red. Flight with **"Tap me!" + pips** |
-| then every 5 min | Flights with a trail message; **"Tap me!" + pips every 15 min** (75, 90, 105 …) |
+| 30:00 | Light orange begins. **Flight** (~2 s) with sound |
+| 32:30 | **Pip**: ghostly sound + glowing eyes at the edge |
+| 35:00 | Flight |
+| 37:30 | Pip |
+| … | A flight every 5 min, a pip halfway between; about 3 in 10 flights carry "Tap me!" |
+| 60:00 | Colour changes to light red; flights and pips continue |
 
-Kids style (20-minute limit): arrival 19:30, flights at 20, 25, 30 … min, "Catch me!" at 20, 35, 50 … min, light red from 40 min. With any limit L: arrival at L − 30 s, flights every 5 min from L, reminder every 15 min from L, light red from 2L. A 5-minute break (10 minutes after 2L) resets everything, including the arrival signal. Demo mode runs 60× faster (arrival in the first 30 s, then a flight every 5 s).
+With any limit L and flight interval F: arrival at L − 30 s, flights at L, L+F, L+2F …, pips at L+F/2, L+3F/2 …, light red from 2L. Kids style: limit 20 min (arrival 19:30, first flight 20:00).
 
-Each flight: Scrolly crosses the screen in about 2 s; his sound lasts 1–2 s; the pips last about 1.5 s, starting just after he appears; a trail message stays 2.5–5 s while it fades.
-- Settings explain: tap Scrolly while he flies, then choose "Yes, keep watching" to pause the timer for that session. Setting: "Catch-me reminder" (on by default).
+**Breaks:** a break of **15 minutes for adults, 10 minutes for kids** (away from all watched apps) resets the timer, the arrival signal and everything else. Coming back earlier continues the session. Demo mode runs 60× faster.
+
+Each flight: Scrolly crosses the screen in about 2 s; his sound lasts 1–2 s; a trail message stays 2.5–5 s while it fades. Each pip: about 1.5 s.
 
 ### Volume
 "Scrolly's voice volume" has its own card near the top of the app: switch, slider 10–100 % of the phone's media volume (100 % = same as the phone), quick buttons 25 / 50 / 60 / 100 %, and "Test Scrolly's voice".
@@ -303,7 +305,9 @@ For kids this also works as a little game: catching the ghost.
 | Sound | depends on mode | list with Play buttons |
 | Quiet at night (Scary) | on | on / off |
 | Arrival signal | on | on / off, Play a sample |
-| Catch-me reminder | on | on / off |
+| Scrolly flies every | 5 min | 2 / 3 / 5 / 10 / 15 min |
+| Catch-me reminder ("Tap me!" on ~3 in 10 flights) | on | on / off |
+| Scrolly is watching (pip between flights) | on | on / off |
 | Tint colour | Orange → Red | Orange → Red / Grey |
 | 20-20-20 eye reminder before the limit | off | on / off |
 | Ear-care reminder | on | on / off |
@@ -514,6 +518,7 @@ Everything in §3 "In version 1".
 - **Scrolly colour:** user can choose White (default) or Black. *(decided 18 Nov 2026)*
 - **Scrolly redesigned:** a hooded cloaked ghost riding a scythe with a fire-exhaust tail and a shoulder cloth showing scrolling time; flies across the screen for ~2 s every 5 min after the limit, writing a short see-through message in his trail. Pop-up cards, banners and peeks removed. Tapping (catching) him asks "Are you watching something useful?". *(decided 18 Nov 2026, replaces the earlier card/banner design)*
 - **Scary mode and sounds:** Adult-only Scary mode with a frightening Scrolly; message sets chosen by the user; all sounds generated in code (royalty-free); 60 % media volume by default, adjustable. *(decided 4 Dec 2026)*
+- **Flights / pips / breaks:** flight interval adjustable (default 5 min); "Tap me!" on ~3 in 10 flights at random; a pip (sound + glowing eyes) halfway between flights; breaks reset after 15 min (adults) / 10 min (kids). *(decided 4 Dec 2026)*
 
 ## 18. Open questions
 None at the moment.
