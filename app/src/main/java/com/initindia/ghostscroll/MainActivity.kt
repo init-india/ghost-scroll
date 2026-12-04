@@ -38,6 +38,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -258,6 +259,7 @@ fun SettingsCard(prefs: Prefs) {
     var scrolly by remember { mutableStateOf(prefs.scrollyOn) }
     var grey by remember { mutableStateOf(prefs.greyTint) }
     var demo by remember { mutableStateOf(prefs.demoMode) }
+    var scaryMode by remember { mutableStateOf(prefs.scaryMode) }
 
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -295,15 +297,90 @@ fun SettingsCard(prefs: Prefs) {
                 }) { Text("Use the style's default limit") }
             }
 
-            Text("Scrolly colour", fontWeight = FontWeight.Bold)
+            if (!kids) {
+                Text("Scrolly mode", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Choice("Normal", !scaryMode) { scaryMode = false; prefs.scaryMode = false }
+                    Choice("Scary 👻", scaryMode) { scaryMode = true; prefs.scaryMode = true }
+                }
+                if (scaryMode) {
+                    Text(
+                        "Scary mode: a dark, frightening Scrolly with spooky messages and sounds. Adults only — never used in Kids style.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+
+            Text("Scrolly colour" + if (!kids && scaryMode) " (Normal mode; in Scary mode he is always dark)" else "", fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Choice("White", !black) { black = false; prefs.blackScrolly = false }
                 Choice("Black", black) { black = true; prefs.blackScrolly = true }
             }
 
+            SoundSettings(prefs, kids, !kids && scaryMode)
+
             SwitchRow("Scrolly flights", "Scrolly flies across the screen every 5 min after the limit", scrolly) { scrolly = it; prefs.scrollyOn = it }
             SwitchRow("Grey tint instead of orange/red", "Same timing, calmer colour", grey) { grey = it; prefs.greyTint = it }
             SwitchRow("Demo mode", "1 second = 1 minute, to try Ghost Scroll quickly", demo) { demo = it; prefs.demoMode = it }
+        }
+    }
+}
+
+@Composable
+fun SoundSettings(prefs: Prefs, kids: Boolean, scary: Boolean) {
+    val ctx = LocalContext.current
+    val player = remember { ScrollySound(ctx.applicationContext, prefs) }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+    var on by remember { mutableStateOf(prefs.soundOn) }
+    var volume by remember { mutableStateOf(prefs.soundVolume.toFloat()) }
+    var night by remember { mutableStateOf(prefs.quietNight) }
+    var choice by remember(kids, scary) {
+        mutableStateOf(if (kids) prefs.kidsSound else if (scary) prefs.scarySound else prefs.normalSound)
+    }
+    val options: List<Pair<String, String>> = when {
+        kids -> listOf("BOO", "BOING", "WHOOSH", "CHIME").map { it to SoundSynth.Sound.valueOf(it).label }
+        scary -> listOf("MIX" to "Random mix of scary sounds") +
+            SoundSynth.Sound.values().filter { it.scary }.map { it.name to it.label }
+        else -> listOf("WHOOSH_FIRE", "WHOOSH", "CHIME").map { it to SoundSynth.Sound.valueOf(it).label }
+    } + listOf("SILENT" to "Silent")
+
+    Text("Sound", fontWeight = FontWeight.Bold)
+    SwitchRow("Scrolly's sounds", "No sound when your phone is on silent or vibrate", on) { on = it; prefs.soundOn = it }
+    if (on) {
+        Text("Volume: ${volume.roundToInt()}% of your media volume")
+        Slider(
+            value = volume,
+            onValueChange = { volume = ((it / 10f).roundToInt() * 10).toFloat() },
+            onValueChangeFinished = { prefs.soundVolume = volume.roundToInt() },
+            valueRange = 10f..100f,
+            steps = 8
+        )
+        options.forEach { (id, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.weight(1f)) {
+                    Choice(label, choice == id) {
+                        choice = id
+                        when {
+                            kids -> prefs.kidsSound = id
+                            scary -> prefs.scarySound = id
+                            else -> prefs.normalSound = id
+                        }
+                    }
+                }
+                if (id != "SILENT") {
+                    TextButton(onClick = {
+                        prefs.soundVolume = volume.roundToInt()
+                        val s = if (id == "MIX") {
+                            val all = SoundSynth.Sound.values().filter { it.scary }
+                            all[kotlin.random.Random.nextInt(all.size)]
+                        } else SoundSynth.Sound.valueOf(id)
+                        player.preview(s)
+                    }) { Text("Play") }
+                }
+            }
+        }
+        if (scary) {
+            SwitchRow("Quiet at night", "No scary sounds from 10 pm to 6 am", night) { night = it; prefs.quietNight = it }
         }
     }
 }

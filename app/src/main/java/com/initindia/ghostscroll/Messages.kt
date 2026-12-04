@@ -46,17 +46,33 @@ object Messages {
         return fill(chosen.text, sessionMin)
     }
 
-    /** Very short line for Scrolly's fire trail (docs/messages.md §13). */
-    fun pickFlight(sessionMin: Double, limitMin: Int, kids: Boolean): String {
+    private fun isNight(hour: Int) = hour >= 22 || hour < 6
+
+    /**
+     * Line for Scrolly's fire trail (docs/messages.md §13–§15):
+     * Kids style → kids set; Adult → scary set in Scary mode, otherwise the normal adult set.
+     * Lines tagged N are only used at night.
+     */
+    fun pickFlight(sessionMin: Double, limitMin: Int, kids: Boolean, scary: Boolean): String {
         val stage = stageTag(sessionMin, limitMin)
-        val flights = MessageData.ALL.filter { it.section == "flight" }
-        var pool = flights.filter { stage in it.tags && (!kids || "K" in it.tags) }
-        if (pool.isEmpty()) pool = flights.filter { !kids || "K" in it.tags }
-        if (pool.isEmpty()) pool = flights
+        val section = when {
+            kids -> "fk"
+            scary -> "fs"
+            else -> "fa"
+        }
+        val night = isNight(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+        val set = MessageData.ALL.filter { it.section == section && (night || "N" !in it.tags) }
+        var pool = set.filter { stage in it.tags }
+        if (night) {
+            val nightOnly = pool.filter { "N" in it.tags }
+            if (nightOnly.isNotEmpty() && Random.nextInt(3) == 0) pool = nightOnly
+        }
+        if (pool.isEmpty()) pool = set
+        if (pool.isEmpty()) return "You're ghost scrolling 👻"
         val fresh = pool.filter { it.id !in recent }.ifEmpty { pool }
         val chosen = fresh[Random.nextInt(fresh.size)]
         recent.addLast(chosen.id)
-        while (recent.size > 6) recent.removeFirst()
+        while (recent.size > 8) recent.removeFirst()
         return fill(chosen.text, sessionMin)
     }
 

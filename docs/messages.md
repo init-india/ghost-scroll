@@ -109,18 +109,61 @@ Tags: **S2** gentle (L – 1.5 L, e.g. 30–45 min) · **S3** invitation (1.5 L 
 - `eyesign_01` Look at something 6 m away for 20 seconds 👀
 - `eyesign_02` Eye break! Find the farthest thing you can see. *(K)*
 
-## 13. Flight messages (written in Scrolly's see-through fire trail — keep them very short, max ~5 words)
-- `flight_01` You're ghost scrolling 👻 *(S2, K)*
-- `flight_02` Still scrolling? Look up *(S2)*
-- `flight_03` Rest your eyes *(S2, K)*
-- `flight_04` Time flies. So do I *(S2)*
-- `flight_05` Stop the ghost scrolling *(S3)*
-- `flight_06` Take a break *(S3, K)*
-- `flight_07` Time for fresh air 🌳 *(S3, K)*
-- `flight_08` Real life is waiting *(S3)*
-- `flight_09` Your neck needs a break *(S3)*
-- `flight_10` Give your health priority *(S4)*
-- `flight_11` Enough for now. Start fresh ✨ *(S4)*
-- `flight_12` Put the phone down 💛 *(S4)*
-- `flight_13` Go play outside! *(S4, K)*
-- `flight_14` Silence is golden 🎧 *(S4)*
+## 13. Flight messages: Adult, Normal mode
+Written in Scrolly's see-through fire trail. Chosen by the user on 4 Dec 2026.
+Tags: **S2** after the limit · **S3** after 1.5× the limit · **S4** after 2× the limit · **N** night only (10 pm – 6 am)
+- `fa_01` You're ghost scrolling 👻 *(S2)*
+- `fa_02` Still scrolling? Look up *(S2)*
+- `fa_03` The feed never ends *(S2)*
+- `fa_04` Your thumb needs a holiday *(S2)*
+- `fa_05` Blink. Breathe. Look away *(S2)*
+- `fa_06` Time flies. So do I *(S2)*
+- `fa_07` Your life isn't in this feed *(S3)*
+- `fa_08` Real people > reels *(S3)*
+- `fa_09` Give your neck a rest *(S3)*
+- `fa_10` Call someone you love instead *(S3)*
+- `fa_11` Your eyes need the horizon *(S3)*
+- `fa_12` Silence is golden 🎧 *(S3)*
+- `fa_13` Give your health priority *(S4)*
+- `fa_14` Stop the ghost scrolling *(S4)*
+- `fa_15` Enough for today. Start fresh *(S4)*
+- `fa_16` Put the phone down. Now 💛 *(S4)*
+- `fa_17` Sleep beats scrolling *(S4, N)*
+- `fa_18` Go outside. It's real there *(S4)*
+
+## 14. Flight messages: Adult, Scary mode
+Scary mode is for Adult style only. Chosen and written by the user on 4 Dec 2026.
+- `fs_01` Every scroll makes me stronger *(S2)*
+- `fs_02` I feed on wasted hours *(S2)*
+- `fs_03` Your life is time, and you're wasting it *(S2)*
+- `fs_04` Time wasted never comes back *(S2)*
+- `fs_05` Go have a cup of coffee *(S2)*
+- `fs_06` Why don't you put the phone down and enjoy life? *(S3)*
+- `fs_07` Reels are feeding on your time *(S3)*
+- `fs_08` Come on, leave the phone and let me rest *(S3)*
+- `fs_09` Keep calm and listen to your inner voice, not reels *(S3)*
+- `fs_10` Your time in reels is somebody's income. Stop scrolling and think of earning *(S3)*
+- `fs_11` Save your eyes *(S3)*
+- `fs_12` Lost eyesight can't come back. Reels can *(S4)*
+- `fs_13` Break the digital prison *(S4)*
+- `fs_14` Look out, the world is beautiful *(S4)*
+- `fs_15` Take a break, buddy *(S4)*
+- `fs_16` Let me vanish. Stop watching *(S4)*
+- `fs_17` Go out and see the real ghosts *(S4, N)*
+
+## 15. Flight messages: Kids
+- `fk_01` Boo! Time for a break 👻 *(S2)*
+- `fk_02` Blink blink! Rest your eyes *(S2)*
+- `fk_03` Scrolly says hi! 👋 *(S2)*
+- `fk_04` Your eyes are tired! *(S2)*
+- `fk_05` Look out the window! *(S2)*
+- `fk_06` Let's play outside! ⚽ *(S3)*
+- `fk_07` Stand up and stretch! 🙌 *(S3)*
+- `fk_08` Go find a tree 🌳 *(S3)*
+- `fk_09` Draw a picture! 🖍️ *(S3)*
+- `fk_10` Drink some water 💧 *(S3)*
+- `fk_11` Scrolly is getting big! Stop now *(S4)*
+- `fk_12` Go play! Scrolly will wait *(S4)*
+- `fk_13` Read a story book 📖 *(S4)*
+- `fk_14` Give someone a hug 🤗 *(S4)*
+- `fk_15` Catch me later, play now! *(S4)*

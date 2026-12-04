@@ -32,6 +32,42 @@ class Prefs(context: Context) {
         get() = p.getBoolean("grey_tint", false)
         set(v) = p.edit().putBoolean("grey_tint", v).apply()
 
+    /** Scary mode (Adult style only). */
+    var scaryMode: Boolean
+        get() = p.getBoolean("scary_mode", false)
+        set(v) = p.edit().putBoolean("scary_mode", v).apply()
+
+    /** Scary mode is never used in Kids style. */
+    val scaryActive: Boolean
+        get() = scaryMode && !kids
+
+    var soundOn: Boolean
+        get() = p.getBoolean("sound_on", true)
+        set(v) = p.edit().putBoolean("sound_on", v).apply()
+
+    /** Percent of the phone's media volume (default 60). */
+    var soundVolume: Int
+        get() = p.getInt("sound_volume", 60)
+        set(v) = p.edit().putInt("sound_volume", v).apply()
+
+    /** No scary sounds from 10 pm to 6 am. */
+    var quietNight: Boolean
+        get() = p.getBoolean("quiet_night", true)
+        set(v) = p.edit().putBoolean("quiet_night", v).apply()
+
+    /** SoundSynth.Sound name, "MIX" or "SILENT". */
+    var scarySound: String
+        get() = p.getString("scary_sound", "MIX") ?: "MIX"
+        set(v) = p.edit().putString("scary_sound", v).apply()
+
+    var normalSound: String
+        get() = p.getString("normal_sound", "WHOOSH_FIRE") ?: "WHOOSH_FIRE"
+        set(v) = p.edit().putString("normal_sound", v).apply()
+
+    var kidsSound: String
+        get() = p.getString("kids_sound", "BOO") ?: "BOO"
+        set(v) = p.edit().putString("kids_sound", v).apply()
+
     /** Demo mode: time runs 60× faster (1 second = 1 minute) so the app can be tried quickly. */
     var demoMode: Boolean
         get() = p.getBoolean("demo_mode", false)

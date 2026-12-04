@@ -145,7 +145,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
      * with a see-through message. If catchable, tapping him asks "Are you watching something useful?".
      */
     @SuppressLint("ClickableViewAccessibility")
-    fun fly(message: String, label: String, black: Boolean, catchable: Boolean) {
+    fun fly(message: String, label: String, black: Boolean, catchable: Boolean, scary: Boolean = false) {
         if (busy()) return
         if (!ensureLayer()) return
         val tr = trail ?: return
@@ -160,9 +160,9 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         val endX = if (ltr) sw else -gw.toFloat()
         val startY = if (test) sh * 0.4f else sh * (0.12f + Random.nextFloat() * 0.55f)
         val endY = if (test) sh * 0.4f else sh * (0.12f + Random.nextFloat() * 0.55f)
-        val wobble = if (test) 0f else dp(26f).toFloat()
+        val wobble = if (test) 0f else dp(if (scary) 40f else 26f).toFloat()
 
-        val g = GhostView(ctx, black).apply { facingLeft = !ltr; this.label = label }
+        val g = GhostView(ctx, black, scary).apply { facingLeft = !ltr; this.label = label }
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -182,7 +182,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         Log.i("GhostScroll", "Scrolly flying, ltr=$ltr")
         ghost = g
         caught = false
-        tr.start(message)
+        tr.start(message, scary)
 
         if (catchable) {
             g.setOnTouchListener { _, ev ->
@@ -193,7 +193,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
                     flying = false
                     tr.end()
                     g.happy = true
-                    showCatchQuestion(lp.y + gh, black, label)
+                    showCatchQuestion(lp.y + gh, black, label, scary)
                 }
                 true
             }
@@ -238,7 +238,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         ghost = null
     }
 
-    private fun showCatchQuestion(belowY: Int, black: Boolean, label: String) {
+    private fun showCatchQuestion(belowY: Int, black: Boolean, label: String, scary: Boolean) {
         val night = isNight()
         val surface = if (night) Color.argb(235, 32, 33, 38) else Color.argb(235, 255, 255, 255)
         val onSurface = if (night) Color.rgb(236, 237, 242) else Color.rgb(28, 32, 51)
@@ -293,7 +293,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         row.addView(button("Yes, keep watching", true) {
             closeCatch()
             listener.onUseful()
-            main.postDelayed({ fly("Enjoy! I'll stay quiet 🙂", label, black, false) }, 250)
+            main.postDelayed({ fly(if (scary) "Fine… I'll be back 👻" else "Enjoy! I'll stay quiet 🙂", label, black, false, scary) }, 250)
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(button("No, take a break 🌳", false) {
             closeCatch()

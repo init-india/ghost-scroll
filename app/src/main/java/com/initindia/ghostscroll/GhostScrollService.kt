@@ -42,6 +42,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
 
     private lateinit var prefs: Prefs
     private lateinit var overlay: OverlayController
+    private lateinit var sound: ScrollySound
     private lateinit var usm: UsageStatsManager
     private lateinit var power: PowerManager
     private val handler = Handler(Looper.getMainLooper())
@@ -76,6 +77,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
         super.onCreate()
         prefs = Prefs(this)
         overlay = OverlayController(this, this) { prefs.testFlight }
+        sound = ScrollySound(this, prefs)
         usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         power = getSystemService(Context.POWER_SERVICE) as PowerManager
         Stats.ensureInstallDay(this)
@@ -93,6 +95,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
     override fun onDestroy() {
         handler.removeCallbacks(loop)
         overlay.hideAll()
+        sound.release()
         Live.running = false
         Log.i(TAG, "service destroyed")
         super.onDestroy()
@@ -226,9 +229,13 @@ class GhostScrollService : Service(), OverlayController.Listener {
         if (k > lastMoment) {
             lastMoment = k
             if (!prefs.scrollyOn) return
-            val msg = Messages.pickFlight(sessionMs / MIN.toDouble(), prefs.limitMin, prefs.kids)
-            Log.i(TAG, "flight k=$k msg=$msg")
-            overlay.fly(msg, label(sessionMs), prefs.blackScrolly, catchable = true)
+            val scary = prefs.scaryActive
+            val msg = Messages.pickFlight(sessionMs / MIN.toDouble(), prefs.limitMin, prefs.kids, scary)
+            Log.i(TAG, "flight k=$k scary=$scary msg=$msg")
+            if (!overlay.busy()) {
+                overlay.fly(msg, label(sessionMs), prefs.blackScrolly, catchable = true, scary = scary)
+                sound.playForFlight(msg)
+            }
         }
     }
 

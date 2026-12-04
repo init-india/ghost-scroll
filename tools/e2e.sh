@@ -60,7 +60,7 @@ START=$(date +%s)
 while true; do
   NOW=$(date +%s)
   EL=$((NOW - START))
-  [ "$EL" -gt 75 ] && break
+  [ "$EL" -gt 50 ] && break
   adb exec-out screencap -p > "$OUT/watched-$(printf '%03d' "$EL")s-$(date +%N | cut -c1-2).png"
   [ $((EL % 10)) -eq 0 ] && adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
   sleep 0.3
@@ -68,6 +68,21 @@ done
 
 adb shell dumpsys activity services $PKG > "$OUT/services.txt"
 adb shell dumpsys window windows > "$OUT/windows.txt"
+
+# ---- Scary mode: dark Scrolly, scary messages and sounds ----
+adb shell am force-stop $PKG
+adb shell "run-as $PKG sed -i 's#<boolean name=\"demo_mode\" value=\"true\" />#<boolean name=\"demo_mode\" value=\"true\" /><boolean name=\"scary_mode\" value=\"true\" />#' shared_prefs/ghost_scroll_settings.xml"
+adb shell "run-as $PKG cat shared_prefs/ghost_scroll_settings.xml" > "$OUT/prefs-scary.txt"
+adb shell am start -W -n $PKG/.MainActivity
+sleep 6
+adb shell am start -W -a android.intent.action.SHOW_ALARMS
+START=$(date +%s)
+while true; do
+  EL=$(( $(date +%s) - START ))
+  [ "$EL" -gt 50 ] && break
+  adb exec-out screencap -p > "$OUT/scary-$(printf '%03d' "$EL")s-$(date +%N | cut -c1-2).png"
+  sleep 0.3
+done
 
 # leave the watched app for a moment, then come back (session should continue)
 adb shell input keyevent KEYCODE_HOME
