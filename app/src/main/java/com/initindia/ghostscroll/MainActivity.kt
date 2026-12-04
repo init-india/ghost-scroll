@@ -129,6 +129,7 @@ fun MainScreen(refresh: Int) {
             PermissionScreen(usageOk, overlayOk)
         } else {
             StatusCard(key)
+            VoiceVolumeCard(prefs)
             TodayCard(key)
             SettingsCard(prefs)
             AppsCard(prefs)
@@ -136,6 +137,7 @@ fun MainScreen(refresh: Int) {
                 "Everything stays on your phone. Ghost Scroll never blocks, freezes or slows any app.",
                 style = MaterialTheme.typography.bodySmall
             )
+            Text("Version " + appVersion(ctx), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -326,13 +328,77 @@ fun SettingsCard(prefs: Prefs) {
     }
 }
 
+fun appVersion(ctx: android.content.Context): String = try {
+    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
+} catch (_: Exception) {
+    ""
+}
+
+/** Scrolly's voice volume, near the top so it is easy to find (SPEC.md §8, Sounds). */
+@Composable
+fun VoiceVolumeCard(prefs: Prefs) {
+    val ctx = LocalContext.current
+    val player = remember { ScrollySound(ctx.applicationContext, prefs) }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+    var on by remember { mutableStateOf(prefs.soundOn) }
+    var volume by remember { mutableIntStateOf(prefs.soundVolume) }
+
+    fun setVolume(v: Int) {
+        volume = v
+        prefs.soundVolume = v
+    }
+
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("🔊 Scrolly's voice volume", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            SwitchRow("Scrolly's sounds", "No sound when your phone is on silent or vibrate", on) {
+                on = it
+                prefs.soundOn = it
+            }
+            if (on) {
+                Text(
+                    if (volume >= 100) "100% — same as your phone's media volume"
+                    else "$volume% of your phone's media volume (quieter than your phone)",
+                    fontWeight = FontWeight.Bold
+                )
+                Slider(
+                    value = volume.toFloat(),
+                    onValueChange = { volume = ((it / 10f).roundToInt() * 10) },
+                    onValueChangeFinished = { prefs.soundVolume = volume },
+                    valueRange = 10f..100f,
+                    steps = 8
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Quieter", style = MaterialTheme.typography.bodySmall)
+                    Text("Same as phone", style = MaterialTheme.typography.bodySmall)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(25, 50, 60, 100).forEach { v ->
+                        if (volume == v) {
+                            Button(onClick = { setVolume(v) }) { Text(if (v == 100) "100%" else "$v%") }
+                        } else {
+                            OutlinedButton(onClick = { setVolume(v) }) { Text(if (v == 100) "100%" else "$v%") }
+                        }
+                    }
+                }
+                Button(onClick = {
+                    prefs.soundVolume = volume
+                    player.current()?.let { player.preview(it) }
+                }) { Text("Test Scrolly's voice") }
+                Text(
+                    "Choose which sound Scrolly makes in Settings below. To make him louder than 100%, turn up your phone's media volume.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun SoundSettings(prefs: Prefs, kids: Boolean, scary: Boolean) {
     val ctx = LocalContext.current
     val player = remember { ScrollySound(ctx.applicationContext, prefs) }
     DisposableEffect(Unit) { onDispose { player.release() } }
-    var on by remember { mutableStateOf(prefs.soundOn) }
-    var volume by remember { mutableStateOf(prefs.soundVolume.toFloat()) }
     var night by remember { mutableStateOf(prefs.quietNight) }
     var choice by remember(kids, scary) {
         mutableStateOf(if (kids) prefs.kidsSound else if (scary) prefs.scarySound else prefs.normalSound)
@@ -344,17 +410,9 @@ fun SoundSettings(prefs: Prefs, kids: Boolean, scary: Boolean) {
         else -> listOf("WHOOSH_FIRE", "WHOOSH", "CHIME").map { it to SoundSynth.Sound.valueOf(it).label }
     } + listOf("SILENT" to "Silent")
 
-    Text("Sound", fontWeight = FontWeight.Bold)
-    SwitchRow("Scrolly's sounds", "No sound when your phone is on silent or vibrate", on) { on = it; prefs.soundOn = it }
-    if (on) {
-        Text("Volume: ${volume.roundToInt()}% of your media volume")
-        Slider(
-            value = volume,
-            onValueChange = { volume = ((it / 10f).roundToInt() * 10).toFloat() },
-            onValueChangeFinished = { prefs.soundVolume = volume.roundToInt() },
-            valueRange = 10f..100f,
-            steps = 8
-        )
+    Text("Scrolly's sound", fontWeight = FontWeight.Bold)
+    Text("Volume is set in the \"Scrolly's voice volume\" card at the top.", style = MaterialTheme.typography.bodySmall)
+    run {
         options.forEach { (id, label) ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.weight(1f)) {
@@ -369,7 +427,6 @@ fun SoundSettings(prefs: Prefs, kids: Boolean, scary: Boolean) {
                 }
                 if (id != "SILENT") {
                     TextButton(onClick = {
-                        prefs.soundVolume = volume.roundToInt()
                         val s = if (id == "MIX") {
                             val all = SoundSynth.Sound.values().filter { it.scary }
                             all[kotlin.random.Random.nextInt(all.size)]
