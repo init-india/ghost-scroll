@@ -159,8 +159,18 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         val startX = if (ltr) -gw.toFloat() else sw
         val endX = if (ltr) sw else -gw.toFloat()
         val startY = if (test) sh * 0.4f else sh * (0.12f + Random.nextFloat() * 0.55f)
-        val endY = if (test) sh * 0.4f else sh * (0.12f + Random.nextFloat() * 0.55f)
-        val wobble = if (test) 0f else dp(if (scary) 40f else 26f).toFloat()
+        // long messages need a level flight so the two lines stay readable and on screen
+        val long = message.length > 28
+        val endY = when {
+            test -> sh * 0.4f
+            long -> startY + sh * (Random.nextFloat() * 0.08f - 0.04f)
+            else -> sh * (0.12f + Random.nextFloat() * 0.55f)
+        }
+        val wobble = when {
+            test -> 0f
+            long -> dp(10f).toFloat()
+            else -> dp(if (scary) 40f else 26f).toFloat()
+        }
 
         val g = GhostView(ctx, black, scary).apply { facingLeft = !ltr; this.label = label }
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
