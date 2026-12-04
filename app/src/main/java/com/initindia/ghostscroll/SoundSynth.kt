@@ -30,19 +30,37 @@ object SoundSynth {
         CHIME("Gentle chime", false),
         BOO("Cute \"boo!\" and giggle", false),
         BOING("Cartoon boing", false),
-        PIPS("Catch-me pips", false)
+        PIPS("Catch-me pips", false),
+        PIPS_SCARY("Catch-me pips (scary)", false),
+        PIPS_KIDS("Catch-me pips (kids)", false)
     }
 
-    /** 30-second suspense before Scrolly's first flight (SPEC.md §8, Arrival signal). */
-    enum class Arrival(val label: String, val night: Boolean, val day: Boolean, val kidsOk: Boolean) {
-        WOLVES("Wolves howling in the wind", true, false, false),
-        OWL("Owl hooting in the wind", true, false, true),
-        BELL("Distant bell tolling", true, false, false),
-        THUNDER("Thunder and rain", true, true, false),
-        CLOCK("Clock ticking faster", true, true, true),
-        CRICKETS("Crickets", true, true, true),
-        CROWS("Crows cawing", false, true, false),
-        FLIES("Eerie buzzing", false, true, false)
+    /**
+     * 30-second suspense before Scrolly's first flight (SPEC.md §8, Arrival signal).
+     * Night (7 pm – 6 am) and day sets never share a sound. Kids style only uses the gentle ones.
+     */
+    enum class Arrival(val label: String, val night: Boolean, val kidsOk: Boolean) {
+        // night
+        WOLVES("Wolves howling in the wind", true, false),
+        OWL("Owl hooting in the dark", true, true),
+        FROGS("Frogs croaking by a pond", true, true),
+        BELL("Distant bell tolling midnight", true, false),
+        FOOTSTEPS("Slow footsteps on a creaking floor", true, false),
+        MUSIC_BOX("Out-of-tune music box", true, false),
+        WHISPERS("Whispering voices", true, false),
+        BREATHING("Heavy breathing in the dark", true, false),
+        ROCKING_CHAIR("Creaking rocking chair", true, false),
+        // day
+        CRICKETS("Crickets", false, true),
+        CROWS("Crows cawing", false, false),
+        CLOCK("Clock ticking faster", false, true),
+        CHIMES("Eerie wind chimes", false, true),
+        THUNDER("Thunder and rain", false, false),
+        STRINGS("Horror violins rising", false, false),
+        DRIP("Water dripping in an empty room", false, false),
+        RADIO("Old radio static and voices", false, false),
+        FLIES("Eerie buzzing", false, false),
+        HEARTBEAT_DRONE("Deep drone and a racing heartbeat", false, false)
     }
 
     private var arrivalCache: Pair<Arrival, ShortArray>? = null
@@ -75,7 +93,9 @@ object SoundSynth {
         Sound.CHIME -> chime()
         Sound.BOO -> boo()
         Sound.BOING -> boing()
-        Sound.PIPS -> pips()
+        Sound.PIPS -> ghostPips(880f, 640f, 0.2f, 0.35f)
+        Sound.PIPS_SCARY -> ghostPips(420f, 300f, 0.26f, 0.5f)
+        Sound.PIPS_KIDS -> ghostPips(1250f, 1500f, 0.14f, 0.25f)
     }
 
     // ---------- building blocks ----------
@@ -361,23 +381,27 @@ object SoundSynth {
         return out
     }
 
-    private fun pips(): FloatArray {
-        val out = buf(1.6f)
+    /** Ghostly "woo-oo" pips with an echo, for the catch-me reminder. */
+    private fun ghostPips(from: Float, to: Float, noteSec: Float, gapSec: Float): FloatArray {
+        val out = buf(3 * (noteSec + gapSec) + 0.2f)
         var t = 0
-        repeat(3) {
-            for (f in floatArrayOf(2000f, 2600f)) {
-                val n = (0.07f * RATE).toInt()
-                for (i in 0 until n) {
-                    val idx = t + i
-                    if (idx >= out.size) break
-                    val e = sin(PI * i / n).toFloat()
-                    out[idx] += sin(2 * PI * f * i / RATE).toFloat() * e
-                }
-                t += (0.11f * RATE).toInt()
+        repeat(3) { k ->
+            val n = (noteSec * RATE).toInt()
+            var phase = 0.0
+            val f0 = from * (1f + 0.06f * k)
+            val f1 = to * (1f + 0.06f * k)
+            for (i in 0 until n) {
+                val idx = t + i
+                if (idx >= out.size) break
+                val x = i.toFloat() / n
+                val f = f0 + (f1 - f0) * x + 0.04f * f0 * sin(2 * PI * 7 * i / RATE).toFloat()
+                phase += f / RATE
+                val e = sin(PI * x).toFloat()
+                out[idx] += (sin(2 * PI * phase).toFloat() + 0.2f * sin(4 * PI * phase).toFloat()) * e
             }
-            t += (0.3f * RATE).toInt()
+            t += ((noteSec + gapSec) * RATE).toInt()
         }
-        return out
+        return reverb(out, 0.12f, 0.45f)
     }
 
     // ---------- arrival signals (30 s) ----------
@@ -413,6 +437,17 @@ object SoundSynth {
         Arrival.CRICKETS -> crickets()
         Arrival.CROWS -> crows()
         Arrival.FLIES -> flies()
+        Arrival.FROGS -> frogs()
+        Arrival.FOOTSTEPS -> footsteps()
+        Arrival.MUSIC_BOX -> musicBox()
+        Arrival.WHISPERS -> whispers()
+        Arrival.BREATHING -> breathing()
+        Arrival.ROCKING_CHAIR -> rockingChair()
+        Arrival.CHIMES -> chimes()
+        Arrival.STRINGS -> strings()
+        Arrival.DRIP -> drip()
+        Arrival.RADIO -> radio()
+        Arrival.HEARTBEAT_DRONE -> heartbeatDrone()
     }
 
     private fun howl(out: FloatArray, start: Int, base: Float, gain: Float) {
@@ -579,6 +614,289 @@ object SoundSynth {
             out[i] = lp.run(saw(p1) * pan + saw(p2) * (1 - pan) * 0.7f)
             // low drone underneath
             out[i] += sin(2 * PI * 55 * s).toFloat() * 0.25f
+        }
+        return out
+    }
+
+    // ---------- more arrival signals ----------
+
+    private fun frogs(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 0.8f)
+        repeat(3) { fr ->
+            val bp = BandPass(450f + fr * 180f, 5f)
+            var t = Random.nextFloat() * 2f
+            while (t < ARRIVAL_SEC - 0.5f) {
+                val start = (t * RATE).toInt()
+                val n = (0.28f * RATE).toInt()
+                val rate = 28 + fr * 6
+                for (i in 0 until n) {
+                    val idx = start + i
+                    if (idx >= out.size) break
+                    val pulse = if ((i * rate / RATE) % 2 == 0) 1f else 0f
+                    out[idx] += bp.run(pulse * (Random.nextFloat() * 0.4f + 0.8f)) * 2.5f * sin(PI * i / n).toFloat()
+                }
+                t += 1.2f + Random.nextFloat() * 1.6f
+            }
+        }
+        return out
+    }
+
+    private fun footsteps(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 0.7f)
+        var t = 1f
+        var interval = 1.25f
+        var left = true
+        while (t < ARRIVAL_SEC - 0.3f) {
+            val start = (t * RATE).toInt()
+            // heavy thud
+            val lp = LowPass(0.02f)
+            val n = (0.16f * RATE).toInt()
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                out[idx] += lp.run(Random.nextFloat() * 2 - 1) * 25f * exp(-i / (0.04f * RATE))
+            }
+            // floorboard creak after the step
+            val bp = BandPass(if (left) 900f else 1150f, 6f)
+            val cStart = start + (0.08f * RATE).toInt()
+            val cn = (0.35f * RATE).toInt()
+            var next = 0
+            for (i in 0 until cn) {
+                val idx = cStart + i
+                if (idx >= out.size) break
+                var x = 0f
+                if (i >= next) { x = 1f; next = i + (RATE / (120f + 80f * sin(PI * i / cn).toFloat())).toInt() }
+                out[idx] += bp.run(x) * 1.6f * sin(PI * i / cn).toFloat()
+            }
+            left = !left
+            t += interval
+            interval = (interval * 0.985f).coerceAtLeast(0.85f)
+        }
+        return reverb(out, 0.09f, 0.3f).copyOf(out.size)
+    }
+
+    private fun musicBox(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        // a slow minor lullaby, slightly out of tune, slowing down like a dying wind-up box
+        val melody = floatArrayOf(69f, 72f, 76f, 74f, 72f, 71f, 69f, 64f, 69f, 72f, 76f, 77f, 76f, 74f, 72f, 71f)
+        var t = 0.5f
+        var step = 0.42f
+        var k = 0
+        while (t < ARRIVAL_SEC - 1.2f) {
+            val midi = melody[k % melody.size] + (Random.nextFloat() - 0.5f) * 0.35f
+            val f = 440f * Math.pow(2.0, ((midi - 69f) / 12f).toDouble()).toFloat()
+            val start = (t * RATE).toInt()
+            val n = (1.2f * RATE).toInt()
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                val e = exp(-i / (0.35f * RATE))
+                out[idx] += (sin(2 * PI * f * i / RATE) + 0.4 * sin(2 * PI * f * 2.76 * i / RATE) + 0.15 * sin(2 * PI * f * 5.4 * i / RATE)).toFloat() * e
+            }
+            k++
+            t += step
+            step = (step * 1.012f).coerceAtMost(0.9f)
+        }
+        return reverb(out, 0.15f, 0.45f).copyOf(out.size)
+    }
+
+    private fun whispers(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 0.6f)
+        val vowels = listOf(300f to 2300f, 700f to 1200f, 400f to 800f, 500f to 1700f, 350f to 2000f)
+        repeat(5) { v ->
+            var t = Random.nextFloat() * 3f
+            while (t < ARRIVAL_SEC - 1f) {
+                val words = 3 + Random.nextInt(4)
+                repeat(words) {
+                    val (f1, f2) = vowels[Random.nextInt(vowels.size)]
+                    val start = (t * RATE).toInt()
+                    val n = ((0.12f + Random.nextFloat() * 0.12f) * RATE).toInt()
+                    val b1 = BandPass(f1, 5f)
+                    val b2 = BandPass(f2, 7f)
+                    val hiss = BandPass(5000f, 2f)
+                    for (i in 0 until n) {
+                        val idx = start + i
+                        if (idx >= out.size) break
+                        val x = Random.nextFloat() * 2 - 1
+                        val e = sin(PI * i / n).toFloat()
+                        out[idx] += (b1.run(x) * 1.5f + b2.run(x) + hiss.run(x) * 0.6f) * e * (0.5f + 0.15f * v)
+                    }
+                    t += n.toFloat() / RATE + 0.03f
+                }
+                t += 1.5f + Random.nextFloat() * 3f
+            }
+        }
+        return reverb(out, 0.13f, 0.45f).copyOf(out.size)
+    }
+
+    private fun breathing(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        val rumble = LowPass(0.004f)
+        var t = 0.5f
+        while (t < ARRIVAL_SEC - 1f) {
+            for ((len, f, up) in listOf(Triple(1.6f, 900f, true), Triple(2.2f, 520f, false))) {
+                val start = (t * RATE).toInt()
+                val n = (len * RATE).toInt()
+                val bp = BandPass(f, 1.5f)
+                for (i in 0 until n) {
+                    val idx = start + i
+                    if (idx >= out.size) break
+                    val x = i.toFloat() / n
+                    val e = if (up) sin(PI * x * 0.5).toFloat() * (1 - x * x * x) else sin(PI * x).toFloat()
+                    out[idx] += bp.run(Random.nextFloat() * 2 - 1) * e * 1.6f
+                }
+                t += len
+            }
+            t += 0.5f
+        }
+        for (i in out.indices) out[i] += rumble.run(Random.nextFloat() * 2 - 1) * 2f
+        return reverb(out, 0.07f, 0.25f).copyOf(out.size)
+    }
+
+    private fun rockingChair(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 1.2f)
+        var t = 0.8f
+        var back = true
+        while (t < ARRIVAL_SEC - 0.6f) {
+            val bp = BandPass(if (back) 750f else 980f, 7f)
+            val start = (t * RATE).toInt()
+            val n = (0.55f * RATE).toInt()
+            var next = 0
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                var x = 0f
+                if (i >= next) {
+                    x = 1f
+                    next = i + (RATE / (90f + 110f * sin(PI * i / n).toFloat() + Random.nextFloat() * 20f)).toInt()
+                }
+                out[idx] += bp.run(x) * 2.2f
+            }
+            back = !back
+            t += 0.85f
+        }
+        return reverb(out, 0.1f, 0.3f).copyOf(out.size)
+    }
+
+    private fun chimes(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 1.6f)
+        val notes = floatArrayOf(880f, 1046.5f, 1174.7f, 1318.5f, 1568f, 1760f) // minor pentatonic, high
+        var t = 0.3f
+        while (t < ARRIVAL_SEC - 1f) {
+            val f = notes[Random.nextInt(notes.size)] * (1 + (Random.nextFloat() - 0.5f) * 0.01f)
+            val start = (t * RATE).toInt()
+            val n = (2.2f * RATE).toInt()
+            val amp = 0.3f + Random.nextFloat() * 0.5f
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                val e = exp(-i / (0.7f * RATE))
+                out[idx] += (sin(2 * PI * f * i / RATE) + 0.3 * sin(2 * PI * f * 2.0 * i / RATE) + 0.15 * sin(2 * PI * f * 3.01 * i / RATE)).toFloat() * e * amp
+            }
+            t += 0.25f + Random.nextFloat() * 1.2f
+        }
+        return reverb(out, 0.17f, 0.4f).copyOf(out.size)
+    }
+
+    private fun strings(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        // a cluster of bowed tones that slowly slide upward, tremolo growing, ending in a screech
+        val base = floatArrayOf(330f, 349f, 370f, 392f)
+        val phases = DoubleArray(base.size)
+        val lp = LowPass(0.25f)
+        for (i in out.indices) {
+            val x = i.toFloat() / out.size
+            var v = 0f
+            for ((k, f0) in base.withIndex()) {
+                val f = f0 * (1f + 1.6f * x * x) + 6f * sin(2 * PI * (5.5 + k) * i / RATE).toFloat()
+                phases[k] += f / RATE
+                v += saw(phases[k])
+            }
+            val tremolo = 1f - (0.2f + 0.6f * x) * (0.5f + 0.5f * sin(2 * PI * (6 + 8 * x) * i / RATE).toFloat())
+            out[i] = lp.run(v) * tremolo
+        }
+        return reverb(out, 0.11f, 0.35f).copyOf(out.size)
+    }
+
+    private fun drip(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        val room = LowPass(0.01f)
+        for (i in out.indices) out[i] = room.run(Random.nextFloat() * 2 - 1) * 0.6f
+        var t = 0.6f
+        while (t < ARRIVAL_SEC - 0.5f) {
+            val start = (t * RATE).toInt()
+            val n = (0.12f * RATE).toInt()
+            val f0 = 700f + Random.nextFloat() * 400f
+            var phase = 0.0
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                val f = f0 * (1f + 1.2f * i / n)
+                phase += f / RATE
+                out[idx] += sin(2 * PI * phase).toFloat() * exp(-i / (0.025f * RATE))
+            }
+            t += 0.7f + Random.nextFloat() * 1.1f
+        }
+        return reverb(out, 0.23f, 0.55f).copyOf(out.size)
+    }
+
+    private fun radio(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        val bp = BandPass(2200f, 0.8f)
+        for (i in out.indices) {
+            val crackle = if (Random.nextFloat() < 0.002f) 4f else 1f
+            val fadeAm = 0.5f + 0.5f * sin(2 * PI * 0.07 * i / RATE).toFloat()
+            out[i] = bp.run(Random.nextFloat() * 2 - 1) * crackle * (0.6f + 0.4f * fadeAm)
+        }
+        // tuning whistles
+        for (s in listOf(4f, 13f, 22f)) {
+            val start = (s * RATE).toInt()
+            val n = (1.4f * RATE).toInt()
+            var phase = 0.0
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                val f = 1800f - 1500f * i / n
+                phase += f / RATE
+                out[idx] += sin(2 * PI * phase).toFloat() * 0.35f * sin(PI * i / n).toFloat()
+            }
+        }
+        // garbled voice fragments
+        var t = 2f
+        while (t < ARRIVAL_SEC - 2f) {
+            repeat(4) { k ->
+                syllable(out, ((t + k * 0.2f) * RATE).toInt(), (0.16f * RATE).toInt(), 140f, 120f, 600f + Random.nextFloat() * 300f, 1500f, breath = 0.3f)
+            }
+            t += 3f + Random.nextFloat() * 3f
+        }
+        val tinny = BandPass(1500f, 0.9f)
+        for (i in out.indices) out[i] = tinny.run(out[i]) * 1.8f + out[i] * 0.3f
+        return out
+    }
+
+    private fun heartbeatDrone(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        val lp = LowPass(0.03f)
+        var p1 = 0.0
+        var p2 = 0.0
+        for (i in out.indices) {
+            p1 += 41.0 / RATE; p2 += 43.5 / RATE
+            out[i] = lp.run(saw(p1) + saw(p2)) * 1.2f
+        }
+        var t = 0.8f
+        var bpm = 52f
+        while (t < ARRIVAL_SEC - 0.5f) {
+            for ((off, f, amp) in listOf(Triple(0f, 58f, 1f), Triple(0.18f, 47f, 0.7f))) {
+                val start = ((t + off) * RATE).toInt()
+                val n = (0.18f * RATE).toInt()
+                for (i in 0 until n) {
+                    val idx = start + i
+                    if (idx >= out.size) break
+                    out[idx] += tanh(2.5f * sin(2 * PI * f * i / RATE).toFloat()) * exp(-i / (0.035f * RATE)) * amp * 2.2f
+                }
+            }
+            t += 60f / bpm
+            bpm = (bpm * 1.035f).coerceAtMost(130f)
         }
         return out
     }

@@ -81,7 +81,7 @@ class ScrollySound(private val ctx: Context, private val prefs: Prefs) {
     fun nextArrival(): SoundSynth.Arrival {
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val night = h >= 19 || h < 6
-        var pool = SoundSynth.Arrival.values().filter { (if (night) it.night else it.day) && (!prefs.kids || it.kidsOk) }
+        var pool = SoundSynth.Arrival.values().filter { it.night == night && (!prefs.kids || it.kidsOk) }
         if (pool.isEmpty()) pool = SoundSynth.Arrival.values().toList()
         val fresh = pool.filter { it.name != prefs.lastArrival }.ifEmpty { pool }
         val a = fresh[Random.nextInt(fresh.size)]
@@ -117,7 +117,12 @@ class ScrollySound(private val ctx: Context, private val prefs: Prefs) {
         if (!prefs.soundOn || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
         val volume = prefs.soundVolume / 100f
         Thread {
-            val pcm = SoundSynth.pcm(SoundSynth.Sound.PIPS)
+            val pips = when {
+                prefs.kids -> SoundSynth.Sound.PIPS_KIDS
+                prefs.scaryActive -> SoundSynth.Sound.PIPS_SCARY
+                else -> SoundSynth.Sound.PIPS
+            }
+            val pcm = SoundSynth.pcm(pips)
             main.post {
                 pipTrack?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
                 pipTrack = startPcm(pcm, volume, "pips")

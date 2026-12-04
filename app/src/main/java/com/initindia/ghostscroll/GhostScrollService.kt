@@ -251,7 +251,9 @@ class GhostScrollService : Service(), OverlayController.Listener {
                     else -> "Watching something useful? Tap me! 👆"
                 }
                 sound.stopArrival()
-                overlay.fly(msg, label(sessionMs), prefs.blackScrolly, catchable = true, scary = scary, hint = hint)
+                // on reminder flights the "Tap me!" label is the only text, so the two never clash
+                val trail = if (hint != null) "" else msg
+                overlay.fly(trail, label(sessionMs), prefs.blackScrolly, catchable = true, scary = scary, hint = hint)
                 sound.playForFlight(msg)
                 if (hint != null) handler.postDelayed({ sound.playPips() }, 350)
             }

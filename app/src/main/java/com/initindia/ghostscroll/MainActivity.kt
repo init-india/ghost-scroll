@@ -409,7 +409,7 @@ fun ArrivalAndCatchSettings(prefs: Prefs) {
     Text("Before Scrolly arrives", fontWeight = FontWeight.Bold)
     SwitchRow(
         "Arrival signal",
-        "30 seconds of suspense just before Scrolly's first flight: wolves howling or an owl at night, crickets or crows by day, a clock ticking faster… A different one each time.",
+        "30 seconds of suspense just before Scrolly's first flight, like in a horror film. At night (7 pm – 6 am): wolves, an owl, footsteps on a creaking floor, a music box, whispers… By day: crickets, crows, rising violins, dripping water, an old radio… A different one each time. Kids hear only gentle ones.",
         arrival
     ) { arrival = it; prefs.arrivalOn = it }
     if (arrival) {
@@ -426,7 +426,7 @@ fun ArrivalAndCatchSettings(prefs: Prefs) {
     )
     SwitchRow(
         "Catch-me reminder",
-        "On Scrolly's first flight and then every 15 minutes, he carries a small \"Tap me!\" label and makes a short pip-pip sound.",
+        "On Scrolly's first flight and then every 15 minutes, he carries a small \"Tap me!\" label and makes a ghostly woo-oo pip sound. On those flights the label is his only message.",
         hint
     ) { hint = it; prefs.catchHint = it }
 }
