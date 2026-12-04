@@ -36,7 +36,7 @@ You need a free GitLab account: https://gitlab.com/users/sign_up
 - **Category:** Sports & Health.
 
 ## Future versions
-1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` (e.g. 2 / 0.2.0).
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` (e.g. 3 / 0.3.0).
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 3. Merge to `main`, then create the tag `v<versionName>` (Step 1 above).
 
