@@ -25,6 +25,8 @@ class ScrollySound(private val ctx: Context, private val prefs: Prefs) {
     private val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val main = Handler(Looper.getMainLooper())
     private var track: AudioTrack? = null
+    private var arrivalTrack: AudioTrack? = null
+    private var pipTrack: AudioTrack? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
 
@@ -75,6 +77,54 @@ class ScrollySound(private val ctx: Context, private val prefs: Prefs) {
         play(sound, message)
     }
 
+    /** Pick the next arrival signal: night or day set, kids-safe in Kids style, never the same twice in a row. */
+    fun nextArrival(): SoundSynth.Arrival {
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val night = h >= 19 || h < 6
+        var pool = SoundSynth.Arrival.values().filter { (if (night) it.night else it.day) && (!prefs.kids || it.kidsOk) }
+        if (pool.isEmpty()) pool = SoundSynth.Arrival.values().toList()
+        val fresh = pool.filter { it.name != prefs.lastArrival }.ifEmpty { pool }
+        val a = fresh[Random.nextInt(fresh.size)]
+        prefs.lastArrival = a.name
+        return a
+    }
+
+    /** 30 seconds of suspense before Scrolly's first flight. */
+    fun playArrival(force: Boolean = false) {
+        if (!force && (!prefs.arrivalOn || !prefs.soundOn || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL)) return
+        val a = nextArrival()
+        val volume = prefs.soundVolume / 100f
+        Thread {
+            try {
+                val pcm = SoundSynth.arrivalPcm(a)
+                main.post {
+                    stopArrival()
+                    arrivalTrack = startPcm(pcm, volume, "arrival ${a.name}")
+                }
+            } catch (e: Exception) {
+                Log.e("GhostScroll", "arrival sound failed", e)
+            }
+        }.start()
+    }
+
+    fun stopArrival() {
+        arrivalTrack?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
+        arrivalTrack = null
+    }
+
+    /** Short pips that go with the "Tap me!" label. */
+    fun playPips() {
+        if (!prefs.soundOn || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        val volume = prefs.soundVolume / 100f
+        Thread {
+            val pcm = SoundSynth.pcm(SoundSynth.Sound.PIPS)
+            main.post {
+                pipTrack?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
+                pipTrack = startPcm(pcm, volume, "pips")
+            }
+        }.start()
+    }
+
     /** Called from Settings to let the user hear a sound. Ignores silent mode and night rules. */
     fun preview(sound: SoundSynth.Sound) = play(sound, "I feed on wasted hours")
 
@@ -98,6 +148,10 @@ class ScrollySound(private val ctx: Context, private val prefs: Prefs) {
 
     private fun startTrack(pcm: ShortArray, volume: Float, sound: SoundSynth.Sound) {
         stop()
+        track = startPcm(pcm, volume, sound.name)
+    }
+
+    private fun startPcm(pcm: ShortArray, volume: Float, name: String): AudioTrack? {
         try {
             val t = AudioTrack.Builder()
                 .setAudioAttributes(
@@ -119,12 +173,19 @@ class ScrollySound(private val ctx: Context, private val prefs: Prefs) {
             t.write(pcm, 0, pcm.size)
             t.setVolume(volume)
             t.play()
-            track = t
-            Log.i("GhostScroll", "sound: ${sound.name} volume=$volume")
+            Log.i("GhostScroll", "sound: $name volume=$volume")
             val ms = pcm.size * 1000L / SoundSynth.RATE + 200
-            main.postDelayed({ if (track === t) stop() }, ms)
+            main.postDelayed({
+                try { t.stop() } catch (_: Exception) {}
+                t.release()
+                if (track === t) track = null
+                if (arrivalTrack === t) arrivalTrack = null
+                if (pipTrack === t) pipTrack = null
+            }, ms)
+            return t
         } catch (e: Exception) {
             Log.e("GhostScroll", "could not play sound", e)
+            return null
         }
     }
 
@@ -138,6 +199,7 @@ class ScrollySound(private val ctx: Context, private val prefs: Prefs) {
 
     fun release() {
         stop()
+        stopArrival()
         tts?.shutdown()
         tts = null
     }

@@ -145,7 +145,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
      * with a see-through message. If catchable, tapping him asks "Are you watching something useful?".
      */
     @SuppressLint("ClickableViewAccessibility")
-    fun fly(message: String, label: String, black: Boolean, catchable: Boolean, scary: Boolean = false) {
+    fun fly(message: String, label: String, black: Boolean, catchable: Boolean, scary: Boolean = false, hint: String? = null) {
         if (busy()) return
         if (!ensureLayer()) return
         val tr = trail ?: return
@@ -198,6 +198,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             g.setOnTouchListener { _, ev ->
                 if (ev.action == MotionEvent.ACTION_DOWN && !caught) {
                     caught = true
+                    tr.setHint(null, 0f, 0f)
                     Log.i("GhostScroll", "Scrolly caught")
                     flightFrame?.let { main.removeCallbacks(it) }
                     flying = false
@@ -226,10 +227,12 @@ class OverlayController(private val ctx: Context, private val listener: Listener
                 val tailX = x + (if (ltr) GhostView.TAIL_X else GhostView.VW - GhostView.TAIL_X) * s
                 val tailY = y + GhostView.TAIL_Y * s
                 tr.add(tailX, tailY)
+                tr.setHint(hint, x + gw / 2f, y)
                 if (t < 1f) {
                     main.postDelayed(this, 16)
                 } else {
                     flying = false
+                    tr.setHint(null, 0f, 0f)
                     tr.end()
                     removeGhost()
                 }

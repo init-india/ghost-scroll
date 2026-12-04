@@ -68,6 +68,20 @@ class Prefs(context: Context) {
         get() = p.getString("kids_sound", "BOO") ?: "BOO"
         set(v) = p.edit().putString("kids_sound", v).apply()
 
+    /** 30 s of suspense sounds before Scrolly's first flight in a session. */
+    var arrivalOn: Boolean
+        get() = p.getBoolean("arrival_on", true)
+        set(v) = p.edit().putBoolean("arrival_on", v).apply()
+
+    var lastArrival: String
+        get() = p.getString("last_arrival", "") ?: ""
+        set(v) = p.edit().putString("last_arrival", v).apply()
+
+    /** "Watching something useful? Tap me!" label and pips on some flights. */
+    var catchHint: Boolean
+        get() = p.getBoolean("catch_hint", true)
+        set(v) = p.edit().putBoolean("catch_hint", v).apply()
+
     /** Demo mode: time runs 60× faster (1 second = 1 minute) so the app can be tried quickly. */
     var demoMode: Boolean
         get() = p.getBoolean("demo_mode", false)

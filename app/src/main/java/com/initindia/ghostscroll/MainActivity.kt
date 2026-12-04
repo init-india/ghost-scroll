@@ -321,6 +321,7 @@ fun SettingsCard(prefs: Prefs) {
             }
 
             SoundSettings(prefs, kids, !kids && scaryMode)
+            ArrivalAndCatchSettings(prefs)
 
             SwitchRow("Scrolly flights", "Scrolly flies across the screen every 5 min after the limit", scrolly) { scrolly = it; prefs.scrollyOn = it }
             SwitchRow("Grey tint instead of orange/red", "Same timing, calmer colour", grey) { grey = it; prefs.greyTint = it }
@@ -395,6 +396,39 @@ fun VoiceVolumeCard(prefs: Prefs) {
             }
         }
     }
+}
+
+@Composable
+fun ArrivalAndCatchSettings(prefs: Prefs) {
+    val ctx = LocalContext.current
+    val player = remember { ScrollySound(ctx.applicationContext, prefs) }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+    var arrival by remember { mutableStateOf(prefs.arrivalOn) }
+    var hint by remember { mutableStateOf(prefs.catchHint) }
+
+    Text("Before Scrolly arrives", fontWeight = FontWeight.Bold)
+    SwitchRow(
+        "Arrival signal",
+        "30 seconds of suspense just before Scrolly's first flight: wolves howling or an owl at night, crickets or crows by day, a clock ticking faster… A different one each time.",
+        arrival
+    ) { arrival = it; prefs.arrivalOn = it }
+    if (arrival) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { player.playArrival(force = true) }) { Text("Play a sample") }
+            TextButton(onClick = { player.stopArrival() }) { Text("Stop") }
+        }
+    }
+
+    Text("Watching something useful?", fontWeight = FontWeight.Bold)
+    Text(
+        "Catch Scrolly: tap him while he flies, then choose \"Yes, keep watching\". The timer pauses and the colour goes away for the rest of that session.",
+        style = MaterialTheme.typography.bodyMedium
+    )
+    SwitchRow(
+        "Catch-me reminder",
+        "On Scrolly's first flight and then every 15 minutes, he carries a small \"Tap me!\" label and makes a short pip-pip sound.",
+        hint
+    ) { hint = it; prefs.catchHint = it }
 }
 
 @Composable

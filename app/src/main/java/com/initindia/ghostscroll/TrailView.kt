@@ -40,6 +40,20 @@ class TrailView(context: Context) : View(context) {
     }
     private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
 
+    private var hint: String? = null
+    private var hintX = 0f
+    private var hintY = 0f
+    private val hintText = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+    private val hintBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    /** Small "Tap me!" label that travels just above Scrolly; null hides it. */
+    fun setHint(text: String?, centerX: Float, topY: Float) {
+        hint = text
+        hintX = centerX
+        hintY = topY
+        invalidate()
+    }
+
     fun start(msg: String, scaryMode: Boolean) {
         pts.clear()
         message = msg
@@ -150,6 +164,18 @@ class TrailView(context: Context) : View(context) {
             flame.color = if (scary) Color.argb(a, 255, (90 - 80 * age).toInt().coerceIn(0, 255), 20)
             else Color.argb(a, 255, (220 - 150 * age).toInt().coerceIn(0, 255), 40)
             canvas.drawCircle(p.x + Random.nextFloat() * dp(3f), p.y + Random.nextFloat() * dp(3f), r, flame)
+        }
+
+        hint?.let { h ->
+            hintText.textSize = sp(13f)
+            val w = hintText.measureText(h)
+            val padH = dp(10f)
+            val top = (hintY - dp(30f)).coerceAtLeast(dp(4f))
+            val left = (hintX - w / 2 - padH).coerceIn(dp(4f), (width - w - 2 * padH - dp(4f)).coerceAtLeast(dp(4f)))
+            hintBg.color = Color.argb(215, 255, 255, 255)
+            canvas.drawRoundRect(left, top, left + w + 2 * padH, top + dp(26f), dp(13f), dp(13f), hintBg)
+            hintText.color = Color.rgb(28, 32, 51)
+            canvas.drawText(h, left + padH, top + dp(18f), hintText)
         }
 
         if (active || fade > 0f) postInvalidateOnAnimation()

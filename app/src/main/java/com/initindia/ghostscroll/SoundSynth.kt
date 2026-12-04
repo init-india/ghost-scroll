@@ -29,7 +29,30 @@ object SoundSynth {
         WHOOSH_FIRE("Whoosh with fire crackle", false),
         CHIME("Gentle chime", false),
         BOO("Cute \"boo!\" and giggle", false),
-        BOING("Cartoon boing", false)
+        BOING("Cartoon boing", false),
+        PIPS("Catch-me pips", false)
+    }
+
+    /** 30-second suspense before Scrolly's first flight (SPEC.md §8, Arrival signal). */
+    enum class Arrival(val label: String, val night: Boolean, val day: Boolean, val kidsOk: Boolean) {
+        WOLVES("Wolves howling in the wind", true, false, false),
+        OWL("Owl hooting in the wind", true, false, true),
+        BELL("Distant bell tolling", true, false, false),
+        THUNDER("Thunder and rain", true, true, false),
+        CLOCK("Clock ticking faster", true, true, true),
+        CRICKETS("Crickets", true, true, true),
+        CROWS("Crows cawing", false, true, false),
+        FLIES("Eerie buzzing", false, true, false)
+    }
+
+    private var arrivalCache: Pair<Arrival, ShortArray>? = null
+
+    @Synchronized
+    fun arrivalPcm(a: Arrival): ShortArray {
+        arrivalCache?.let { if (it.first == a) return it.second }
+        val pcm = toPcm(crescendo(renderArrival(a)))
+        arrivalCache = a to pcm
+        return pcm
     }
 
     private val cache = HashMap<Sound, ShortArray>()
@@ -52,6 +75,7 @@ object SoundSynth {
         Sound.CHIME -> chime()
         Sound.BOO -> boo()
         Sound.BOING -> boing()
+        Sound.PIPS -> pips()
     }
 
     // ---------- building blocks ----------
@@ -333,6 +357,228 @@ object SoundSynth {
             val f = 180f + 120f * sin(2 * PI * 9 * i / RATE).toFloat() * e
             phase += f / RATE
             out[i] = sin(2 * PI * phase).toFloat() * e
+        }
+        return out
+    }
+
+    private fun pips(): FloatArray {
+        val out = buf(1.6f)
+        var t = 0
+        repeat(3) {
+            for (f in floatArrayOf(2000f, 2600f)) {
+                val n = (0.07f * RATE).toInt()
+                for (i in 0 until n) {
+                    val idx = t + i
+                    if (idx >= out.size) break
+                    val e = sin(PI * i / n).toFloat()
+                    out[idx] += sin(2 * PI * f * i / RATE).toFloat() * e
+                }
+                t += (0.11f * RATE).toInt()
+            }
+            t += (0.3f * RATE).toInt()
+        }
+        return out
+    }
+
+    // ---------- arrival signals (30 s) ----------
+
+    private const val ARRIVAL_SEC = 30f
+
+    /** Rises from quiet to full over the 30 seconds, for suspense. */
+    private fun crescendo(x: FloatArray): FloatArray {
+        for (i in x.indices) {
+            val t = i.toFloat() / x.size
+            x[i] *= 0.15f + 0.85f * t * t
+        }
+        return x
+    }
+
+    private fun wind(seconds: Float, k: Float = 0.015f, amp: Float = 3f): FloatArray {
+        val out = buf(seconds)
+        val lp = LowPass(k)
+        val rate1 = 0.13 + Random.nextDouble() * 0.1
+        for (i in out.indices) {
+            val m = 0.55f + 0.45f * sin(2 * PI * rate1 * i / RATE).toFloat()
+            out[i] = lp.run(Random.nextFloat() * 2 - 1) * amp * m
+        }
+        return out
+    }
+
+    private fun renderArrival(a: Arrival): FloatArray = when (a) {
+        Arrival.WOLVES -> wolves()
+        Arrival.OWL -> owl()
+        Arrival.BELL -> bell()
+        Arrival.THUNDER -> thunder()
+        Arrival.CLOCK -> clock()
+        Arrival.CRICKETS -> crickets()
+        Arrival.CROWS -> crows()
+        Arrival.FLIES -> flies()
+    }
+
+    private fun howl(out: FloatArray, start: Int, base: Float, gain: Float) {
+        val len = (3.6f * RATE).toInt()
+        val bp = BandPass(900f, 2f)
+        var phase = 0.0
+        for (i in 0 until len) {
+            val idx = start + i
+            if (idx >= out.size) break
+            val t = i.toFloat() / len
+            val f = when {
+                t < 0.2f -> base + base * (t / 0.2f)
+                t < 0.65f -> base * 2f + 12f * sin(2 * PI * 5 * i / RATE).toFloat()
+                else -> base * 2f - base * 0.9f * ((t - 0.65f) / 0.35f)
+            }
+            phase += f / RATE
+            val v = sin(2 * PI * phase).toFloat() + 0.3f * sin(4 * PI * phase).toFloat() + 0.1f * (Random.nextFloat() * 2 - 1)
+            val env = when {
+                t < 0.12f -> t / 0.12f
+                t > 0.8f -> (1 - t) / 0.2f
+                else -> 1f
+            }
+            out[idx] += (bp.run(v) * 2f + v * 0.4f) * env * gain
+        }
+    }
+
+    private fun wolves(): FloatArray {
+        val out = wind(ARRIVAL_SEC)
+        val starts = listOf(2f, 9f, 11.5f, 18f, 24f)
+        for ((n, s) in starts.withIndex()) howl(out, (s * RATE).toInt(), 300f + Random.nextFloat() * 80f, if (n % 2 == 0) 0.9f else 0.5f)
+        return reverb(out, 0.19f, 0.5f).copyOf(out.size)
+    }
+
+    private fun owl(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 2f)
+        var t = 1.5f
+        while (t < ARRIVAL_SEC - 3) {
+            // "hoo … hoo-hoo … hoooo"
+            val notes = listOf(0f to 0.35f, 0.7f to 0.2f, 0.95f to 0.2f, 1.3f to 0.7f)
+            for ((off, len) in notes) {
+                val start = ((t + off) * RATE).toInt()
+                val n = (len * RATE).toInt()
+                for (i in 0 until n) {
+                    val idx = start + i
+                    if (idx >= out.size) break
+                    val e = sin(PI * i / n).toFloat()
+                    val f = 390f - 30f * i / n
+                    out[idx] += sin(2 * PI * f * i / RATE).toFloat() * e * 0.9f
+                }
+            }
+            t += 5.5f + Random.nextFloat() * 2f
+        }
+        return reverb(out, 0.15f, 0.4f).copyOf(out.size)
+    }
+
+    private fun bell(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 1.5f)
+        val partials = floatArrayOf(1f, 2f, 2.4f, 3f, 4.2f, 5.4f)
+        var t = 1f
+        while (t < ARRIVAL_SEC - 1) {
+            val start = (t * RATE).toInt()
+            val n = (3.5f * RATE).toInt()
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                var v = 0f
+                for ((k, p) in partials.withIndex()) v += sin(2 * PI * 196f * p * i / RATE).toFloat() * exp(-i / ((2.2f - k * 0.3f) * RATE)) / (k + 1)
+                out[idx] += v
+            }
+            t += 3.2f
+        }
+        return reverb(out, 0.2f, 0.45f).copyOf(out.size)
+    }
+
+    private fun thunder(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        // rain
+        val hp = BandPass(5000f, 0.7f)
+        for (i in out.indices) out[i] = hp.run(Random.nextFloat() * 2 - 1) * 0.5f
+        // rumbles
+        for (s in listOf(3f, 12f, 20f, 26.5f)) {
+            val start = (s * RATE).toInt()
+            val n = (4f * RATE).toInt()
+            val lp = LowPass(0.006f)
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                val e = if (i < RATE / 10) i / (RATE / 10f) else exp(-(i - RATE / 10) / (1.3f * RATE))
+                out[idx] += lp.run(Random.nextFloat() * 2 - 1) * 30f * e
+            }
+        }
+        return out
+    }
+
+    private fun clock(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 0.6f)
+        var t = 0.5f
+        var interval = 1.0f
+        var tick = true
+        while (t < ARRIVAL_SEC) {
+            val start = (t * RATE).toInt()
+            val bp = BandPass(if (tick) 2600f else 1900f, 10f)
+            val n = (0.06f * RATE).toInt()
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                val x = if (i < 30) (Random.nextFloat() * 2 - 1) * 8f else 0f
+                out[idx] += bp.run(x)
+            }
+            tick = !tick
+            t += interval
+            interval = (interval * 0.965f).coerceAtLeast(0.22f) // gets faster
+        }
+        return out
+    }
+
+    private fun crickets(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 0.5f)
+        repeat(4) { c ->
+            val f = 4300f + c * 350f + Random.nextFloat() * 100f
+            val period = 0.55f + Random.nextFloat() * 0.35f
+            var t = Random.nextFloat()
+            val gain = 0.5f + 0.5f / (c + 1)
+            while (t < ARRIVAL_SEC) {
+                repeat(3) { p ->
+                    val start = ((t + p * 0.03f) * RATE).toInt()
+                    val n = (0.018f * RATE).toInt()
+                    for (i in 0 until n) {
+                        val idx = start + i
+                        if (idx >= out.size) break
+                        out[idx] += sin(2 * PI * f * i / RATE).toFloat() * sin(PI * i / n).toFloat() * gain
+                    }
+                }
+                t += period
+            }
+        }
+        return out
+    }
+
+    private fun crows(): FloatArray {
+        val out = wind(ARRIVAL_SEC, amp = 2f)
+        var t = 1.5f
+        while (t < ARRIVAL_SEC - 1) {
+            repeat(2 + Random.nextInt(2)) { k ->
+                val start = ((t + k * 0.45f) * RATE).toInt()
+                syllable(out, start, (0.32f * RATE).toInt(), 640f, 520f, 1300f, 2400f, breath = 0.9f)
+            }
+            t += 3.5f + Random.nextFloat() * 3f
+        }
+        return reverb(out, 0.16f, 0.35f).copyOf(out.size)
+    }
+
+    private fun flies(): FloatArray {
+        val out = buf(ARRIVAL_SEC)
+        var p1 = 0.0
+        var p2 = 0.0
+        val lp = LowPass(0.2f)
+        for (i in out.indices) {
+            val s = i.toDouble() / RATE
+            val f1 = 190 + 25 * sin(2 * PI * 0.31 * s) + 8 * sin(2 * PI * 7 * s)
+            val f2 = 223 + 30 * sin(2 * PI * 0.23 * s + 1)
+            p1 += f1 / RATE; p2 += f2 / RATE
+            val pan = (0.5 + 0.5 * sin(2 * PI * 0.17 * s)).toFloat()
+            out[i] = lp.run(saw(p1) * pan + saw(p2) * (1 - pan) * 0.7f)
+            // low drone underneath
+            out[i] += sin(2 * PI * 55 * s).toFloat() * 0.25f
         }
         return out
     }

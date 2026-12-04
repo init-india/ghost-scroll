@@ -127,7 +127,7 @@ adb shell uiautomator dump /sdcard/ui.xml
 adb pull /sdcard/ui.xml "$OUT/99-app-after-ui.xml"
 adb shell dumpsys activity activities > "$OUT/activities.txt"
 # scroll down to the settings and capture them
-for n in 1 2 3; do
+for n in 1 2 3 4 5; do
   adb shell input swipe $((W / 2)) $((H * 8 / 10)) $((W / 2)) $((H * 2 / 10)) 300
   sleep 1.5
   adb exec-out screencap -p > "$OUT/98-settings-$n.png"

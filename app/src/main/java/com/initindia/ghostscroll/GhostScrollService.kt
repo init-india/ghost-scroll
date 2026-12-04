@@ -59,6 +59,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
     private var useful = false
     private var markedOver = false
     private var tickCount = 0
+    private var arrivalPlayed = false
 
     private val loop = object : Runnable {
         override fun run() {
@@ -177,6 +178,13 @@ class GhostScrollService : Service(), OverlayController.Listener {
                 Stats.addWatched(this, dt)
             }
             Stats.updateLongest(this, sessionMs)
+            // 30 seconds of suspense before Scrolly's first flight of the session
+            val speed = if (prefs.demoMode) 60L else 1L
+            if (!arrivalPlayed && !useful && sessionMs < limit && limit - sessionMs <= 30_000L * speed) {
+                arrivalPlayed = true
+                Log.i(TAG, "arrival signal")
+                sound.playArrival()
+            }
             if (!markedOver && sessionMs > limit + 5 * MIN) {
                 markedOver = true
                 Stats.markOver(this)
@@ -185,6 +193,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
             overlay.setTint(tintColor(limit))
         } else {
             overlay.hideAll()
+            sound.stopArrival()
             if (sessionMs > 0L) {
                 awayMs += dt
                 val need = if (sessionMs >= 2 * limit) 10 * MIN else 5 * MIN
@@ -200,6 +209,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
         lastMoment = -1
         useful = false
         markedOver = false
+        arrivalPlayed = false
     }
 
     /** SPEC.md §7 tint: light orange 1→10% from L to 2L, then light red 1→10% from 2L to 3L, then holds. */
@@ -233,8 +243,17 @@ class GhostScrollService : Service(), OverlayController.Listener {
             val msg = Messages.pickFlight(sessionMs / MIN.toDouble(), prefs.limitMin, prefs.kids, scary)
             Log.i(TAG, "flight k=$k scary=$scary msg=$msg")
             if (!overlay.busy()) {
-                overlay.fly(msg, label(sessionMs), prefs.blackScrolly, catchable = true, scary = scary)
+                // "Tap me" reminder only now and then: first flight, then every third (every 15 min)
+                val showHint = prefs.catchHint && k % 3 == 0
+                val hint = when {
+                    !showHint -> null
+                    prefs.kids -> "Catch me! 👆"
+                    else -> "Watching something useful? Tap me! 👆"
+                }
+                sound.stopArrival()
+                overlay.fly(msg, label(sessionMs), prefs.blackScrolly, catchable = true, scary = scary, hint = hint)
                 sound.playForFlight(msg)
+                if (hint != null) handler.postDelayed({ sound.playPips() }, 350)
             }
         }
     }
@@ -256,6 +275,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
 
     override fun onUseful() {
         Log.i(TAG, "user says: watching something useful")
+        sound.stopArrival()
         useful = true
         overlay.setTint(Color.TRANSPARENT)
     }
