@@ -54,9 +54,8 @@ TB=$(grep -o 'text="Test Scrolly now[^"]*"[^>]*bounds="[^"]*"' "$OUT/00-app-ui.x
 set -- $TB
 if [ -n "$4" ]; then
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-  sleep 1.2
-  adb exec-out screencap -p > "$OUT/01-test-flight.png"
-  sleep 3
+  for f in 1 2 3 4 5 6; do sleep 0.5; adb exec-out screencap -p > "$OUT/01-test-flight-$f.png"; done
+  sleep 2
   adb shell uiautomator dump /sdcard/home2.xml
   adb pull /sdcard/home2.xml "$OUT/01-after-test-ui.xml"
 fi

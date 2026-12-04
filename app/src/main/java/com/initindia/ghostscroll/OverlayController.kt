@@ -218,7 +218,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         // Frame loop driven by the clock, so it also works when the phone's
         // "animation scale" / "remove animations" setting is off.
         val startAt = SystemClock.uptimeMillis()
-        val durationMs = if (test) 8000f else 1900f
+        val durationMs = if (test) 8000f else if (!catchable) 3000f else 1900f
         val frame = object : Runnable {
             override fun run() {
                 if (ghost !== g || caught) return
