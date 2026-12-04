@@ -96,6 +96,19 @@ class Prefs(context: Context) {
     val breakMin: Int
         get() = if (kids) 10 else 15
 
+    /** The user's own sound files (content:// links from the file picker); blank = built-in sound. */
+    var customFlight: String
+        get() = p.getString("custom_flight", "") ?: ""
+        set(v) = p.edit().putString("custom_flight", v).apply()
+
+    var customPip: String
+        get() = p.getString("custom_pip", "") ?: ""
+        set(v) = p.edit().putString("custom_pip", v).apply()
+
+    var customArrival: String
+        get() = p.getString("custom_arrival", "") ?: ""
+        set(v) = p.edit().putString("custom_arrival", v).apply()
+
     /** Demo mode: time runs 60× faster (1 second = 1 minute) so the app can be tried quickly. */
     var demoMode: Boolean
         get() = p.getBoolean("demo_mode", false)

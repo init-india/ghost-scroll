@@ -58,6 +58,8 @@ class OverlayController(private val ctx: Context, private val listener: Listener
     private val bubbleTimeout = Runnable { closeCatch() }
 
     private val passAlpha = 0.8f
+    /** Why the last overlay could not be shown, if it failed. */
+    var lastError: String? = null
     private val overlayType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
     private fun dp(v: Float): Int =
@@ -96,6 +98,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             wm.addView(root, lp)
         } catch (e: Exception) {
             Log.e("GhostScroll", "could not add tint layer", e)
+            lastError = e.javaClass.simpleName + ": " + (e.message ?: "")
             return false // permission missing; nothing is shown
         }
         layer = root
@@ -145,10 +148,10 @@ class OverlayController(private val ctx: Context, private val listener: Listener
      * with a see-through message. If catchable, tapping him asks "Are you watching something useful?".
      */
     @SuppressLint("ClickableViewAccessibility")
-    fun fly(message: String, label: String, black: Boolean, catchable: Boolean, scary: Boolean = false, hint: String? = null) {
-        if (busy()) return
-        if (!ensureLayer()) return
-        val tr = trail ?: return
+    fun fly(message: String, label: String, black: Boolean, catchable: Boolean, scary: Boolean = false, hint: String? = null): Boolean {
+        if (busy()) { lastError = "Scrolly was still busy"; return false }
+        if (!ensureLayer()) return false
+        val tr = trail ?: return false
         val sw = screenW().toFloat()
         val sh = screenH().toFloat()
         val gw = dp(150f)
@@ -187,8 +190,10 @@ class OverlayController(private val ctx: Context, private val listener: Listener
             wm.addView(g, lp)
         } catch (e: Exception) {
             Log.e("GhostScroll", "could not add Scrolly", e)
-            return
+            lastError = e.javaClass.simpleName + ": " + (e.message ?: "")
+            return false
         }
+        lastError = null
         Log.i("GhostScroll", "Scrolly flying, ltr=$ltr")
         ghost = g
         caught = false
@@ -241,6 +246,7 @@ class OverlayController(private val ctx: Context, private val listener: Listener
         flying = true
         flightFrame = frame
         main.post(frame)
+        return true
     }
 
     private fun removeGhost() {

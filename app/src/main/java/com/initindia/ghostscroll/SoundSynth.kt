@@ -19,7 +19,7 @@ object SoundSynth {
         CACKLE("Evil cackle", true),
         VILLAIN("Deep villain laugh", true),
         WAIL("Ghostly wail", true),
-        WHISPER("Whisper (phone's voice)", true),
+        WHISPER("Ghostly whisper (no words)", true),
         CHAINS("Chains and wind", true),
         DOOR("Creaking door and groan", true),
         HEARTBEAT("Heartbeat", true),
@@ -91,7 +91,7 @@ object SoundSynth {
         Sound.CACKLE -> cackle()
         Sound.VILLAIN -> villain()
         Sound.WAIL -> wail()
-        Sound.WHISPER -> wail() // only used if the phone has no voice; see ScrollySound
+        Sound.WHISPER -> ghostWhisper()
         Sound.CHAINS -> chains()
         Sound.DOOR -> door()
         Sound.HEARTBEAT -> heartbeat()
@@ -1179,5 +1179,28 @@ object SoundSynth {
             }
         }
         return out
+    }
+
+    /** A breathy, wordless whisper for a flight (Scrolly never reads his message aloud). */
+    private fun ghostWhisper(): FloatArray {
+        val out = buf(1.9f)
+        val vowels = listOf(300f to 2300f, 700f to 1200f, 400f to 800f, 500f to 1700f)
+        var t = 0.05f
+        while (t < 1.7f) {
+            val (f1, f2) = vowels[Random.nextInt(vowels.size)]
+            val start = (t * RATE).toInt()
+            val n = ((0.1f + Random.nextFloat() * 0.12f) * RATE).toInt()
+            val b1 = BandPass(f1, 5f)
+            val b2 = BandPass(f2, 7f)
+            val hiss = BandPass(5500f, 2f)
+            for (i in 0 until n) {
+                val idx = start + i
+                if (idx >= out.size) break
+                val x = Random.nextFloat() * 2 - 1
+                out[idx] += (b1.run(x) * 1.5f + b2.run(x) + hiss.run(x) * 0.7f) * sin(PI * i / n).toFloat()
+            }
+            t += n.toFloat() / RATE + 0.04f
+        }
+        return reverb(out, 0.12f, 0.45f)
     }
 }

@@ -5,7 +5,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -174,6 +176,15 @@ fun PermissionScreen(usageOk: Boolean, overlayOk: Boolean) {
     )
 }
 
+private fun fmtWait(ms: Long): String {
+    val sec = (ms / 1000).coerceAtLeast(0)
+    return when {
+        sec < 60 -> "$sec s"
+        sec < 3600 -> "${sec / 60} min"
+        else -> "${sec / 3600} h ${(sec % 3600) / 60} min"
+    }
+}
+
 /** [refreshKey] changes every few seconds so the card re-reads the live values. */
 @Composable
 fun StatusCard(refreshKey: Int) = key(refreshKey) {
@@ -181,7 +192,7 @@ fun StatusCard(refreshKey: Int) = key(refreshKey) {
     val alive = Live.running && System.currentTimeMillis() - Live.lastTick < 10_000
     val prefs = Prefs(ctx)
     OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 if (alive) "✓ Ghost Scroll is running" else "Ghost Scroll is not running",
                 style = MaterialTheme.typography.titleMedium,
@@ -190,15 +201,46 @@ fun StatusCard(refreshKey: Int) = key(refreshKey) {
             if (!alive) {
                 Text("Close and reopen Ghost Scroll. If it keeps stopping, allow it to run in the background in your phone's battery settings.")
                 Button(onClick = { GhostScrollService.start(ctx) }) { Text("Start now") }
-            } else {
-                val sec = Live.sessionMs / 1000
-                Text("Current ghost-scroll session: ${sec / 60} min", style = MaterialTheme.typography.bodyMedium)
-                if (prefs.demoMode) {
+                return@Column
+            }
+            val speed = if (Live.demo) 60 else 1
+            val session = Live.sessionMs
+            Text("Current ghost-scroll session: ${session / 60_000} min" + if (Live.demo) " (demo time)" else "")
+            when {
+                Live.useful -> {
                     Text(
-                        "Demo mode is on: 1 second = 1 minute. Open a watched app (YouTube, Instagram, Facebook…). After ${prefs.limitMin} seconds the screen turns light orange and Scrolly flies across every 5 seconds.",
-                        style = MaterialTheme.typography.bodySmall
+                        "Scrolly is paused for this session because you said you're watching something useful. He comes back after a break of ${prefs.breakMin} min, or now:",
+                        style = MaterialTheme.typography.bodyMedium
                     )
+                    OutlinedButton(onClick = { Live.resumeRequested = true }) { Text("Resume Scrolly") }
                 }
+                !prefs.scrollyOn -> Text("Scrolly's flights are switched off in Settings.")
+                session == 0L -> Text("Scrolly's first flight comes after ${prefs.limitMin} min of scrolling in a watched app" + if (Live.demo) " (${prefs.limitMin} s in Demo mode)." else ".")
+                Live.nextFlightInMs >= 0 -> Text(
+                    "Next flight in about ${fmtWait(Live.nextFlightInMs / speed)}" +
+                        (if (session < Live.limitMs) " (after your ${prefs.limitMin}-min limit)" else ", then every ${prefs.flightIntervalMin} min" + if (Live.demo) " (s in Demo mode)" else "") + ".",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Live.lastFlight?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (Live.lastFlightOk) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error) }
+            if (!Live.lastFlightOk) {
+                Text(
+                    "Your phone blocked Scrolly. Make sure \"Display over other apps\" is allowed. On Xiaomi, Redmi and POCO also allow \"Display pop-up windows while running in the background\" (App info → Other permissions). On Oppo, Vivo and Realme allow \"Floating windows\".",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedButton(onClick = {
+                    ctx.startActivity(
+                        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }) { Text("Open Ghost Scroll's app permissions") }
+            }
+            OutlinedButton(onClick = { Live.testFlightRequested = true }) { Text("Test Scrolly now 👻") }
+            if (prefs.demoMode) {
+                Text(
+                    "Demo mode is on: 1 second = 1 minute. Open a watched app (YouTube, Instagram, Facebook…). After ${prefs.limitMin} seconds the screen turns light orange and Scrolly flies across every ${prefs.flightIntervalMin} seconds.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }
@@ -341,6 +383,7 @@ fun SettingsCard(prefs: Prefs) {
 
             SoundSettings(prefs, kids, !kids && scaryMode)
             ArrivalAndCatchSettings(prefs)
+            OwnSoundsSettings(prefs)
 
             SwitchRow("Scrolly flights", "Scrolly flies across the screen every 5 min after the limit", scrolly) { scrolly = it; prefs.scrollyOn = it }
             SwitchRow("Grey tint instead of orange/red", "Same timing, calmer colour", grey) { grey = it; prefs.greyTint = it }
@@ -412,6 +455,76 @@ fun VoiceVolumeCard(prefs: Prefs) {
                     "Choose which sound Scrolly makes in Settings below. To make him louder than 100%, turn up your phone's media volume.",
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+        }
+    }
+}
+
+private fun fileName(ctx: android.content.Context, uri: String): String {
+    if (uri.isBlank()) return ""
+    return try {
+        ctx.contentResolver.query(android.net.Uri.parse(uri), arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        } ?: "your file"
+    } catch (_: Exception) {
+        "your file"
+    }
+}
+
+/** Let the user use their own music or scary sounds for flights, pips and the arrival signal. */
+@Composable
+fun OwnSoundsSettings(prefs: Prefs) {
+    val ctx = LocalContext.current
+    val player = remember { ScrollySound(ctx.applicationContext, prefs) }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+    var flight by remember { mutableStateOf(prefs.customFlight) }
+    var pip by remember { mutableStateOf(prefs.customPip) }
+    var arrival by remember { mutableStateOf(prefs.customArrival) }
+    var picking by remember { mutableStateOf(ScrollySound.Slot.FLIGHT) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            val u = uri.toString()
+            when (picking) {
+                ScrollySound.Slot.FLIGHT -> { flight = u; prefs.customFlight = u }
+                ScrollySound.Slot.PIP -> { pip = u; prefs.customPip = u }
+                ScrollySound.Slot.ARRIVAL -> { arrival = u; prefs.customArrival = u }
+            }
+        }
+    }
+
+    Text("Your own sounds", fontWeight = FontWeight.Bold)
+    Text(
+        "Use your own music or scary sounds instead of Scrolly's built-in ones. Pick any audio file on your phone. Flights play the first 3 s, pips 2 s, the arrival signal 30 s.",
+        style = MaterialTheme.typography.bodySmall
+    )
+    listOf(
+        Triple(ScrollySound.Slot.FLIGHT, "Flight sound", flight),
+        Triple(ScrollySound.Slot.PIP, "Pip sound", pip),
+        Triple(ScrollySound.Slot.ARRIVAL, "Arrival signal (30 s)", arrival)
+    ).forEach { (slot, title, uri) ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Text(title)
+            Text(
+                if (uri.isBlank()) "Built-in sound" else "My file: " + fileName(ctx, uri),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { picking = slot; picker.launch(arrayOf("audio/*")) }) { Text("Choose file") }
+                if (uri.isNotBlank()) {
+                    TextButton(onClick = { player.previewCustom(slot) }) { Text("Play") }
+                    TextButton(onClick = {
+                        when (slot) {
+                            ScrollySound.Slot.FLIGHT -> { flight = ""; prefs.customFlight = "" }
+                            ScrollySound.Slot.PIP -> { pip = ""; prefs.customPip = "" }
+                            ScrollySound.Slot.ARRIVAL -> { arrival = ""; prefs.customArrival = "" }
+                        }
+                    }) { Text("Use built-in") }
+                }
             }
         }
     }

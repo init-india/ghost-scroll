@@ -7,4 +7,15 @@ object Live {
     @Volatile var watched = false
     @Volatile var sessionMs = 0L
     @Volatile var lastTick = 0L
+    /** Session time (ms) when Scrolly's next flight is due, or -1 if none is planned. */
+    @Volatile var nextFlightInMs = -1L
+    @Volatile var limitMs = 0L
+    @Volatile var useful = false
+    @Volatile var demo = false
+    /** Result of the last flight, shown on the home screen: "shown at 21:35" or the reason it failed. */
+    @Volatile var lastFlight: String? = null
+    @Volatile var lastFlightOk = true
+    /** Requests from the home screen, handled by the service on its next tick. */
+    @Volatile var testFlightRequested = false
+    @Volatile var resumeRequested = false
 }
