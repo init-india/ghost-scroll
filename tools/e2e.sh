@@ -47,10 +47,10 @@ adb shell am start -W -n $PKG/.MainActivity
 sleep 5
 adb exec-out screencap -p > "$OUT/00-app.png"
 
-# "Test Scrolly now" button on the home screen
+# "Show Scrolly now" button on the home screen
 adb shell uiautomator dump /sdcard/home.xml
 adb pull /sdcard/home.xml "$OUT/00-app-ui.xml"
-TB=$(grep -o 'text="Test Scrolly now[^"]*"[^>]*bounds="[^"]*"' "$OUT/00-app-ui.xml" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+TB=$(grep -o 'text="Show Scrolly now[^"]*"[^>]*bounds="[^"]*"' "$OUT/00-app-ui.xml" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
 set -- $TB
 if [ -n "$4" ]; then
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))

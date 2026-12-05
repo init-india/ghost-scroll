@@ -235,7 +235,7 @@ fun StatusCard(refreshKey: Int) = key(refreshKey) {
                     )
                 }) { Text("Open Ghost Scroll's app permissions") }
             }
-            OutlinedButton(onClick = { Live.testFlightRequested = true }) { Text("Test Scrolly now 👻") }
+            OutlinedButton(onClick = { Live.testFlightRequested = true }) { Text("Show Scrolly now 👻") }
             if (prefs.demoMode) {
                 Text(
                     "Demo mode is on: 1 second = 1 minute. Open a watched app (YouTube, Instagram, Facebook…). After ${prefs.limitMin} seconds the screen turns light orange and Scrolly flies across every ${prefs.flightIntervalMin} seconds.",

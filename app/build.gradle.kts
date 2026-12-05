@@ -16,9 +16,26 @@ android {
         versionName = "0.2.0"
     }
 
+    // Direct-download APKs are signed with Ghost Scroll's own private key, given to the build as
+    // GitHub secrets (GS_KEYSTORE / GS_KEYSTORE_PASSWORD). Without them the release build is
+    // unsigned, which is what F-Droid expects (F-Droid signs with its own key).
+    val gsKeystore = System.getenv("GS_KEYSTORE")
+    val gsPassword = System.getenv("GS_KEYSTORE_PASSWORD")
+    signingConfigs {
+        if (gsKeystore != null && gsPassword != null) {
+            create("sideload") {
+                storeFile = file(gsKeystore)
+                storePassword = gsPassword
+                keyAlias = "ghostscroll"
+                keyPassword = gsPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (gsKeystore != null && gsPassword != null) signingConfig = signingConfigs.getByName("sideload")
         }
     }
 
@@ -33,6 +50,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // F-Droid: don't embed Google's encrypted dependency-info block in the APK

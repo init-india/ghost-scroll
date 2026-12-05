@@ -30,27 +30,48 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace --no-daemon
 
-      - name: Build release APK (what F-Droid builds)
+      - name: Build unsigned release APK (what F-Droid builds)
         run: ./gradlew assembleRelease --stacktrace --no-daemon
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk ghost-scroll.apk
+      - name: Build signed release APK (the download)
+        env:
+          KEY_B64: ${{ secrets.GS_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.GS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEY_B64" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/gs.p12"
+            echo "SIGNED_WITH=Ghost Scroll's own permanent key, so later downloads install over it as updates." >> "$GITHUB_ENV"
+          else
+            # no secret yet: a temporary key, made for this build only
+            PASS=$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')
+            keytool -genkeypair -keystore "$RUNNER_TEMP/gs.p12" -storetype PKCS12 -alias ghostscroll -keyalg RSA -keysize 2048 -validity 3650 -storepass "$PASS" -keypass "$PASS" -dname "CN=Ghost Scroll temporary, C=IN"
+            KEY_PASS="$PASS"
+            echo "SIGNED_WITH=a temporary key (the permanent key is not set up yet), so uninstall the previous version before installing this one." >> "$GITHUB_ENV"
+          fi
+          GS_KEYSTORE="$RUNNER_TEMP/gs.p12" GS_KEYSTORE_PASSWORD="$KEY_PASS" ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ghost-scroll.apk
+          rm -f "$RUNNER_TEMP/gs.p12"
+          VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VER=$VER" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ghost-scroll-apk
           path: ghost-scroll.apk
 
-      - name: Publish to the "preview" download page
+      - name: Publish to the download page
         uses: softprops/action-gh-release@v2
         with:
           tag_name: preview
-          name: Ghost Scroll preview (latest build)
+          name: Ghost Scroll ${{ env.VER }} (latest app)
           prerelease: true
           make_latest: false
           body: |
-            Latest test build of Ghost Scroll, from branch `${{ github.ref_name }}` (commit ${{ github.sha }}).
+            **Ghost Scroll ${{ env.VER }}**: the full app, release build.
 
-            **Install on Android:** open this page on your phone, tap `ghost-scroll.apk`, then allow installing from your browser when asked.
-            This is a test build signed with a debug key — not from the Play Store.
+            **Install on Android 8 or newer:** open this page on your phone, tap `ghost-scroll.apk`, and allow your browser to install apps when asked.
+
+            Signed with ${{ env.SIGNED_WITH }}
+
+            Built from `${{ github.ref_name }}` (commit ${{ github.sha }}).
           files: ghost-scroll.apk

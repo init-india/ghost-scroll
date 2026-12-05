@@ -281,7 +281,7 @@ class GhostScrollService : Service(), OverlayController.Listener {
         Log.i(TAG, "flight test=$test ok=$ok scary=$scary hint=${hint != null} msg=$msg err=${overlay.lastError}")
         if (ok) {
             sound.playForFlight()
-            Live.lastFlight = (if (test) "Test flight shown at " else "Last flight shown at ") + clock()
+            Live.lastFlight = (if (test) "Scrolly shown at " else "Last flight shown at ") + clock()
             Live.lastFlightOk = true
         } else {
             Live.lastFlight = "Scrolly could not be shown at ${clock()}: ${overlay.lastError ?: "unknown reason"}"
